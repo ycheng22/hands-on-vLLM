@@ -45,6 +45,7 @@ data/*
 !data/.gitkeep
 *.parquet
 *.jsonl.gz
+*.log
 
 # IDE & OS
 .vscode/

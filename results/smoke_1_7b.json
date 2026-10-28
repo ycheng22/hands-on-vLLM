@@ -1,0 +1,17 @@
+{
+  "url": "http://localhost:8000",
+  "model": "Qwen/Qwen3-1.7B",
+  "num_requests": 100,
+  "seed": 42,
+  "successful_requests": 100,
+  "failed_requests": 0,
+  "error_rate_pct": 0.0,
+  "all_passed": true,
+  "latency_stats_ms": {
+    "avg": 2125.6,
+    "p95": 2719.9,
+    "min": 1940.4,
+    "max": 3291.2
+  },
+  "failures": []
+}

@@ -1,0 +1,14 @@
+# ==============================================================================
+# vLLM Serving Configuration — Qwen3-1.7B FP16 Smoke Test
+# Hardware: RTX 2060 Super (8 GB)
+# ==============================================================================
+model: "Qwen/Qwen3-1.7B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.80
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+trust-remote-code: true
+disable-log-requests: false
+enforce-eager: true

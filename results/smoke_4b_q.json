@@ -1,0 +1,17 @@
+{
+  "url": "http://localhost:8000",
+  "model": "Qwen/Qwen1.5-4B-Chat-AWQ",
+  "num_requests": 5,
+  "seed": 42,
+  "successful_requests": 5,
+  "failed_requests": 0,
+  "error_rate_pct": 0.0,
+  "all_passed": true,
+  "latency_stats_ms": {
+    "avg": 1980.9,
+    "p95": 4579.0,
+    "min": 150.7,
+    "max": 4579.0
+  },
+  "failures": []
+}

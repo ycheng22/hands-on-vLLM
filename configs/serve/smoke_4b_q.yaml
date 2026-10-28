@@ -1,0 +1,16 @@
+# ==============================================================================
+# vLLM Serving Configuration — Pre-quantized Qwen3-4B Smoke Test
+# Hardware: RTX 2060 Super (8 GB)
+# Model: Qwen/Qwen3-4B-AWQ (or compatible W4A16 checkpoint)
+# ==============================================================================
+model: "Qwen/Qwen1.5-4B-Chat-AWQ"
+dtype: "half"
+quantization: "awq"
+max-model-len: 4096
+gpu-memory-utilization: 0.80
+enforce-eager: true
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+trust-remote-code: true
+disable-log-requests: false

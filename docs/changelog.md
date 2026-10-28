@@ -8,11 +8,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Planned (Milestone MS1)
-- Automated environment reporting script (`scripts/env_report.py`)
-- vLLM smoke serving on RTX 2060 Super 8GB
-- Startup log parser for memory, weights, and KV block allocation
-- Baseline Phase 0 exit gate verification
+### Planned (Milestone MS2)
+- Synthetic trace generator (`scripts/gen_trace.py`) with SharedPrefix, Poisson, Gamma arrival distributions.
+- Trace verification and visualization tools (`scripts/verify_trace.py`).
+- Trace dataset cache under `data/traces/`.
+
+---
+
+## [0.2.0] - 2026-10-28 (Milestone MS1)
+
+### Added
+- **Environment Reporting & Hardware Characterization**:
+  - Created `scripts/env_report.py` capturing system CPU, host RAM, disk capacity, WSL2 OS, CUDA runtime, and GPU VRAM topology.
+  - Filled `docs/environment.md` with detected specifications (NVIDIA RTX 2060 Super 8GB GDDR6, WSL2 Ubuntu 24.04 LTS, CUDA 13.4 UMD / 13.0 PyTorch, vLLM 0.32.0, PyTorch 2.13.0+cu130).
+- **vLLM Compatibility Verification**:
+  - Created `scripts/check_flags.py` programmatically verifying serving flags against `vllm.engine.arg_utils.EngineArgs`.
+  - Generated `docs/compatibility.md` confirming 12 production flags and documenting Turing CC 7.5 architectural fallbacks (`FlashAttention-2` unsupported -> auto-selected `TRITON_ATTN`, `enforce-eager: true` saving ~1.5 GB VRAM).
+- **YAML-Driven Serving Launcher**:
+  - Implemented `app/serve.py` supporting configuration parsing, CLI argument forwarding, and unbuffered stdout/stderr log teeing.
+  - Added serving configs: `configs/serve/smoke_1_7b.yaml`, `configs/serve/smoke_4b_q.yaml`, `configs/serve/b2.yaml`.
+  - Added unit test suite `tests/test_serve.py`.
+- **Startup Log Parser**:
+  - Implemented `scripts/parse_startup_log.py` extracting model name, precision, weight memory, available KV cache memory, total KV blocks/tokens, block size, max concurrency, attention backend, and theoretical KV cache formulas.
+  - Added unit test suite `tests/test_parse_startup_log.py`.
+- **Automated Smoke Test Client**:
+  - Created `scripts/smoke_test.py` executing OpenAI-compatible `/v1/chat/completions` requests, tracking success/error rates, and recording latency metrics (avg, p95, min, max).
+- **Phase 0 Exit Gates Verified**:
+  - **Gate 1 (1.7B FP16 Smoke)**: Served `Qwen/Qwen3-1.7B` on port 8000; completed 100/100 requests with 0 errors (avg latency: 2,125.6 ms, p95: 2,719.9 ms). Parsed startup log recorded in `results/m1_startup_1_7b.json` (weight memory: 3.22 GB, KV cache memory: 2.81 GB, 1,641 KV blocks / 26,256 tokens, 6.41x max concurrency).
+  - **Gate 2 (4B W4A16 Smoke)**: Served `Qwen/Qwen1.5-4B-Chat-AWQ` with `quantization: "awq"` and Marlin linear kernel; completed 5/5 requests with 0 errors (avg latency: 1,980.9 ms). Parsed startup log recorded in `results/m1_startup_4b_q.json` (weight memory: 2.99 GB, KV cache memory: 2.99 GB, 489 KV blocks / 7,824 tokens, 1.91x max concurrency).
+- **Build Targets**:
+  - Added Makefile targets `env-report` and `smoke`.
 
 ---
 

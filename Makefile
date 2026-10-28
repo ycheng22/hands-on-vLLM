@@ -1,4 +1,4 @@
-.PHONY: help setup check lint format test serve bench data report clean
+.PHONY: help setup check lint format test serve bench data report env-report smoke clean
 
 # Cross-platform venv isolation: if Windows created .venv/Scripts, use .venv-linux under Linux/WSL
 ifeq ($(OS),Windows_NT)
@@ -24,7 +24,9 @@ help:
 	@echo "  make lint        Run ruff linter and format check"
 	@echo "  make format      Auto-format code with ruff"
 	@echo "  make test        Run test suite with pytest"
+	@echo "  make env-report  Probe hardware/stack and refresh docs/environment.md"
 	@echo "  make serve       Start vLLM serving engine (requires CONFIG=<path>)"
+	@echo "  make smoke       Run smoke test client against running vLLM server"
 	@echo "  make bench       Run benchmark harness (requires EXP=<id>)"
 	@echo "  make data        Generate synthetic travel documents"
 	@echo "  make report      Generate analysis charts and summary report"
@@ -46,11 +48,19 @@ format:
 test:
 	uv run pytest tests/ -v
 
+env-report:
+	uv run python -m scripts.env_report --out docs/environment.md
+
 serve:
 ifndef CONFIG
-	$(error CONFIG is required. Usage: make serve CONFIG=configs/serve/b2_vllm_defaults.yaml)
+	$(error CONFIG is required. Usage: make serve CONFIG=configs/serve/b2.yaml)
 endif
 	uv run python -m app.serve --config $(CONFIG)
+
+SMOKE_MODEL ?= Qwen/Qwen3-1.7B
+SMOKE_REQUESTS ?= 100
+smoke:
+	uv run python -m scripts.smoke_test --url http://localhost:8000 --model $(SMOKE_MODEL) --num-requests $(SMOKE_REQUESTS)
 
 bench:
 ifndef EXP
