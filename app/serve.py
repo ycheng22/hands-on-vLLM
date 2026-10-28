@@ -10,6 +10,8 @@ from pathlib import Path
 
 import yaml
 
+from app.hf_config import get_cached_model_path, get_hf_home
+
 
 def load_serve_config(config_path: str | Path) -> dict:
     """Load vLLM serving configuration from YAML file."""
@@ -58,14 +60,26 @@ def main() -> None:
     config = load_serve_config(args.config)
     cmd = build_vllm_cli_args(config) + extra_args
 
+    hf_home = get_hf_home()
+    model_name = str(config.get("model", ""))
+    cached_path = get_cached_model_path(model_name)
+    if cached_path:
+        print(
+            f"HF Cache: Model '{model_name}' found locally at {cached_path} (skipping re-download)"
+        )
+    else:
+        print(f"HF Cache: Using cache root {hf_home} for model '{model_name}'")
+
     print(f"Launching vLLM command: {' '.join(cmd)}")
     sys.stdout.flush()
+
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    env["HF_HOME"] = str(hf_home)
 
     if args.log_file:
         log_path = Path(args.log_file)
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        env = os.environ.copy()
-        env["PYTHONUNBUFFERED"] = "1"
         with log_path.open("w", encoding="utf-8") as log_f:
             proc = subprocess.Popen(
                 cmd,
@@ -87,7 +101,7 @@ def main() -> None:
             sys.exit(proc.wait())
     else:
         # Direct execution
-        res = subprocess.run(cmd, check=False)
+        res = subprocess.run(cmd, env=env, check=False)
         sys.exit(res.returncode)
 
 
