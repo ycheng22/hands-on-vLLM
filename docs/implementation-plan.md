@@ -1,0 +1,111 @@
+# TurboServe-8G: Implementation Plan
+
+> **Project**: SLO-Driven LLM Serving on a Consumer GPU with vLLM  
+> **Hardware**: RTX 2060 Super (8 GB) · Intel i7-10700 · 48 GB RAM  
+> **Duration**: ~6 weeks @ 8–10 hours/week (Core scope)  
+> **Models**: Qwen3-1.7B (baseline) · Qwen3-4B (target, quantized)
+
+---
+
+## Overview
+
+This plan implements the TurboServe-8G project through **8 milestones (MS0–MS7)**, each designed as an atomic plan → approve → implement → verify cycle. The milestones follow a strict dependency chain — no milestone starts until its predecessors pass acceptance checks.
+
+```mermaid
+graph LR
+    MS0["MS0: Repo Scaffold"]
+    MS1["MS1: Environment & Smoke"]
+    MS2["MS2: Data & Scorer"]
+    MS3["MS3: Benchmark Harness"]
+    MS4["MS4: Baselines & Experiments"]
+    MS5["MS5: Quantization & Accuracy"]
+    MS6["MS6: Capacity & Service"]
+    MS7["MS7: Packaging"]
+
+    MS0 --> MS1
+    MS0 --> MS2
+    MS1 --> MS3
+    MS2 --> MS3
+    MS3 --> MS4
+    MS3 --> MS5
+    MS2 --> MS5
+    MS4 --> MS6
+    MS5 --> MS6
+    MS6 --> MS7
+```
+
+## Scope Tiers
+
+| Tier | Includes | Rule |
+|------|----------|------|
+| **Core** (must ship; ~48–60 h) | B1, B2, M1, E2.1, E2.2, E2.5, Q0, Q1, L1, G1; `/extract` endpoint; Prometheus + Grafana; README, report, demo | Project is "done" when Core is done |
+| **Extension** | Q2, E2.3, E2.4, C1, blog post, HF model card | Start only if MS0–MS5 complete by end of week 4 |
+| **Optional** | E2.6, Q3, Q4, C2, S1, Section 10 items | Never blocks a release |
+
+## Fixed Decisions
+
+| Decision | Default |
+|----------|---------|
+| Host environment | Windows + WSL2 (Ubuntu 24.04 LTS) |
+| Python tooling | Python 3.12, uv, ruff + pytest |
+| Environments | `serve` (vLLM, FastAPI), `bench` (GuideLLM, lm-eval, analysis), `quant` (LLM Compressor, Colab only) |
+| Models | Qwen/Qwen3-1.7B (baseline), Qwen/Qwen3-4B (target); pin HF revision hash |
+| Serving defaults | `--dtype half`, `--max-model-len 4096`, `--gpu-memory-utilization 0.85`, thinking disabled, temperature 0 |
+| Ports | vLLM 8000 · Transformers baseline 8001 · App 8080 · Prometheus 9090 · Grafana 3000 |
+| Config format | YAML per experiment in `configs/serve/`; registry in `configs/experiments.yaml` |
+| Results layout | `bench/results/<hardware>/<date>/<run_id>/` with manifest.json, summary.json, requests.jsonl |
+
+## SLO Targets
+
+| Metric | Interactive Chat | Extraction / Batch |
+|--------|------------------|--------------------|
+| TTFT (p95) | ≤ 500 ms | ≤ 2,000 ms |
+| ITL (p95) | ≤ 60 ms | Recorded only |
+| E2E latency (p95) | ≤ 16 s (256 tokens) | ≤ 8 s per document |
+| Accuracy recovery | ≥ 95% | ≥ 98% valid JSON; ≥ 95% field-F1 recovery |
+
+## Milestone Summary
+
+| ID | Milestone | Week | Depends On | Detailed Plan |
+|----|-----------|------|------------|---------------|
+| MS0 | Repo scaffold | 1 | — | [MS0 Plan](./plans/ms0-repo-scaffold.md) |
+| MS1 | Environment and smoke serving | 1 | MS0 | [MS1 Plan](./plans/ms1-environment-smoke.md) |
+| MS2 | Data, schema, and scorer | 2 | MS0 | [MS2 Plan](./plans/ms2-data-schema-scorer.md) |
+| MS3 | Benchmark harness | 2 | MS1, MS2 | [MS3 Plan](./plans/ms3-benchmark-harness.md) |
+| MS4 | Baselines and serving experiments | 3 | MS3 | [MS4 Plan](./plans/ms4-baselines-experiments.md) |
+| MS5 | Quantization and accuracy | 3–4 | MS2, MS3 | [MS5 Plan](./plans/ms5-quantization-accuracy.md) |
+| MS6 | Capacity, service, and observability | 5 | MS4, MS5 | [MS6 Plan](./plans/ms6-capacity-service.md) |
+| MS7 | Packaging | 6 | MS6 | [MS7 Plan](./plans/ms7-packaging.md) |
+
+## Weekly Timeline
+
+| Week | Focus | Visible Output |
+|------|-------|----------------|
+| 1 | Phase 0 + start Phase 1 | vLLM serving in WSL2; repo skeleton; startup-log memory analysis |
+| 2 | Phase 1 + start Phase 2 | Naive vs vLLM chart; KV cache math write-up; synthetic travel dataset v1 |
+| 3 | Phase 2 + start Phase 3 | Feature-ablation results (E2.1–E2.6); calibration set; first quantized checkpoint |
+| 4 | Phase 3 + start Phase 4 | Recovery table; Qwen3-4B quantized serving locally; local GuideLLM sweeps |
+| 5 | Phase 4 + Phase 5 | Cross-hardware + cost table; extraction service and Grafana dashboard |
+| 6 | Phase 5 + Phase 6 | Regression gate; README, report, blog, video; resume updated |
+
+## Milestone Tracker
+
+| Milestone | Plan Approved | Implemented | Acceptance Passed | Notes / run_ids |
+|-----------|:---:|:---:|:---:|-----------------|
+| MS0 Repo scaffold | ☐ | ☐ | ☐ | |
+| MS1 Environment and smoke serving | ☐ | ☐ | ☐ | |
+| MS2 Data, schema, and scorer | ☐ | ☐ | ☐ | |
+| MS3 Benchmark harness | ☐ | ☐ | ☐ | |
+| MS4 Baselines and serving experiments | ☐ | ☐ | ☐ | |
+| MS5 Quantization and accuracy | ☐ | ☐ | ☐ | |
+| MS6 Capacity, service, and observability | ☐ | ☐ | ☐ | |
+| MS7 Packaging | ☐ | ☐ | ☐ | |
+
+## Agent Operating Rules
+
+1. **One milestone at a time**: plan → approve → implement → acceptance checks → report
+2. **Verify before coding**: check every CLI flag against installed versions; record in `docs/compatibility.md`
+3. **No invented numbers**: never fabricate benchmark or accuracy results; use placeholders until data exists
+4. **Ask first**: before GPU jobs >15 min, cloud spend, deleting results, or upgrading pinned versions
+5. **Script conventions**: every script is idempotent, accepts `--seed` and `--out`, has `--smoke` mode (<2 min)
+6. **Hygiene**: no secrets in git (`.env` + `.env.example`); no real personal booking data

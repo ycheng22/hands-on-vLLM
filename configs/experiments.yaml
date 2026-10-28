@@ -1,0 +1,250 @@
+version: "1.0"
+description: "TurboServe-8G Experiment Registry (19 experiments across 5 phases)"
+
+experiments:
+  - id: "B1"
+    tier: "core"
+    phase: 1
+    description: "Naive Transformers baseline"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/b1_naive.yaml"
+    workload: "W1"
+    load_profile: "synchronous + concurrent 1-16"
+    primary_metrics: ["ttft", "itl", "output_tokens_per_s"]
+    slo_version: "v1"
+
+  - id: "B2"
+    tier: "core"
+    phase: 1
+    description: "vLLM baseline with default engine settings"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/b2_vllm_defaults.yaml"
+    workload: "W1"
+    load_profile: "synchronous + concurrent 1-16"
+    primary_metrics: ["ttft", "itl", "output_tokens_per_s", "kv_capacity"]
+    slo_version: "v1"
+
+  - id: "M1"
+    tier: "core"
+    phase: 1
+    description: "KV cache capacity and memory allocation sweep"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/m1_memory_sweep.yaml"
+    workload: "W1, W4"
+    load_profile: "startup + synchronous"
+    primary_metrics: ["kv_capacity", "reported_max_concurrency", "peak_vram", "startup_success"]
+    slo_version: "v1"
+
+  - id: "E2.1"
+    tier: "core"
+    phase: 2
+    description: "max-num-seqs concurrency sweep (4, 8, 16, 32)"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_1_max_num_seqs.yaml"
+    workload: "W1"
+    load_profile: "concurrent sweep"
+    primary_metrics: ["output_tokens_per_s", "p95_ttft", "preemptions"]
+    slo_version: "v1"
+
+  - id: "E2.2"
+    tier: "core"
+    phase: 2
+    description: "Automatic Prefix Caching (APC) with reuse share sweep"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_2_prefix_caching.yaml"
+    workload: "W3"
+    load_profile: "constant rate"
+    primary_metrics: ["p95_ttft", "request_throughput", "prefix_cache_hit_rate"]
+    slo_version: "v1"
+
+  - id: "E2.3"
+    tier: "extension"
+    phase: 2
+    description: "Chunked prefill impact on mixed interactive and batch traffic"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_3_chunked_prefill.yaml"
+    workload: "W5"
+    load_profile: "Poisson"
+    primary_metrics: ["p99_itl", "p95_ttft"]
+    slo_version: "v1"
+
+  - id: "E2.4"
+    tier: "extension"
+    phase: 2
+    description: "CUDA graphs vs enforce-eager mode ablation"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_4_cuda_graphs.yaml"
+    workload: "W1"
+    load_profile: "synchronous + concurrent 4"
+    primary_metrics: ["itl", "peak_vram", "cold_start_time"]
+    slo_version: "v1"
+
+  - id: "E2.5"
+    tier: "core"
+    phase: 2
+    description: "JSON-schema structured outputs overhead and validity"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_5_structured_outputs.yaml"
+    workload: "W2, A1"
+    load_profile: "concurrent 4"
+    primary_metrics: ["json_validity", "field_f1", "e2e_latency"]
+    slo_version: "v1"
+
+  - id: "E2.6"
+    tier: "optional"
+    phase: 2
+    description: "CPU offloading memory and PCIe bandwidth impact"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_6_cpu_offload.yaml"
+    workload: "W1"
+    load_profile: "synchronous"
+    primary_metrics: ["itl", "output_tokens_per_s"]
+    slo_version: "v1"
+
+  - id: "Q0"
+    tier: "core"
+    phase: 3
+    description: "Unquantized Qwen3-4B BF16/FP16 baseline on cloud GPU"
+    hardware: "cloud_gpu"
+    model: "Qwen/Qwen3-4B"
+    precision: "bf16"
+    config: "configs/serve/q0_reference.yaml"
+    workload: "A1, A2"
+    load_profile: "offline eval"
+    primary_metrics: ["task_score", "field_f1", "json_validity"]
+    slo_version: "v1"
+
+  - id: "Q1"
+    tier: "core"
+    phase: 3
+    description: "Qwen3-4B W4A16 GPTQ quantization on 2060 Super"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-4B"
+    precision: "w4a16_gptq"
+    config: "configs/serve/q1_w4a16_gptq.yaml"
+    workload: "A1, A2, W1, W2"
+    load_profile: "offline eval + concurrency sweep"
+    primary_metrics: ["recovery", "goodput", "kv_capacity", "weight_memory"]
+    slo_version: "v1"
+
+  - id: "Q2"
+    tier: "extension"
+    phase: 3
+    description: "Qwen3-4B W8A8 INT8 (SmoothQuant + GPTQ) on 2060 Super"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-4B"
+    precision: "w8a8_int8"
+    config: "configs/serve/q2_w8a8_int8.yaml"
+    workload: "A1, A2, W1, W2"
+    load_profile: "offline eval + concurrency sweep"
+    primary_metrics: ["recovery", "goodput", "kv_capacity", "weight_memory"]
+    slo_version: "v1"
+
+  - id: "Q3"
+    tier: "optional"
+    phase: 3
+    description: "Qwen3-4B W4A16 AWQ algorithm comparison"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-4B"
+    precision: "w4a16_awq"
+    config: "configs/serve/q3_w4a16_awq.yaml"
+    workload: "A1, A2"
+    load_profile: "offline eval"
+    primary_metrics: ["recovery", "quantization_time"]
+    slo_version: "v1"
+
+  - id: "Q4"
+    tier: "optional"
+    phase: 3
+    description: "Qwen3-4B W4A16 RTN naive rounding control"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-4B"
+    precision: "w4a16_rtn"
+    config: "configs/serve/q4_w4a16_rtn.yaml"
+    workload: "A1, A2"
+    load_profile: "offline eval"
+    primary_metrics: ["recovery"]
+    slo_version: "v1"
+
+  - id: "L1"
+    tier: "core"
+    phase: 4
+    description: "Local capacity envelope and maximum sustainable goodput @ SLO"
+    hardware: "2060_super"
+    model: "best_local_model"
+    precision: "best_precision"
+    config: "configs/serve/l1_capacity_best.yaml"
+    workload: "W1, W2"
+    load_profile: "sweep + Poisson"
+    primary_metrics: ["goodput", "max_sustainable_rate_at_slo", "knee_point"]
+    slo_version: "v1"
+
+  - id: "C1"
+    tier: "extension"
+    phase: 4
+    description: "Cross-hardware comparison on Colab T4 (16GB Turing)"
+    hardware: "t4_16gb"
+    model: "Qwen/Qwen3-4B"
+    precision: "fp16, w4a16, w8a8"
+    config: "configs/serve/c1_t4_comparison.yaml"
+    workload: "W1, W2"
+    load_profile: "sweep"
+    primary_metrics: ["max_rate_at_slo", "cost_per_1m_tokens"]
+    slo_version: "v1"
+
+  - id: "C2"
+    tier: "optional"
+    phase: 4
+    description: "Cross-generation hardware comparison on Ada/Hopper (L4/H100) with FP8"
+    hardware: "l4_or_h100"
+    model: "Qwen/Qwen3-4B"
+    precision: "bf16, w4a16, fp8"
+    config: "configs/serve/c2_ada_hopper.yaml"
+    workload: "W1, W2"
+    load_profile: "sweep"
+    primary_metrics: ["max_rate_at_slo", "cost_per_1m_tokens", "recovery"]
+    slo_version: "v1"
+
+  - id: "S1"
+    tier: "optional"
+    phase: 6
+    description: "Stretch experiment: Qwen2.5-7B-Instruct W4A16 on 2060 Super"
+    hardware: "2060_super"
+    model: "Qwen/Qwen2.5-7B-Instruct"
+    precision: "w4a16_awq"
+    config: "configs/serve/s1_stretch_7b.yaml"
+    workload: "W1, A1"
+    load_profile: "concurrent 1-4"
+    primary_metrics: ["ttft", "itl", "field_f1"]
+    slo_version: "v1"
+
+  - id: "G1"
+    tier: "core"
+    phase: 5
+    description: "SLO regression test and performance gate in CI/CD"
+    hardware: "2060_super"
+    model: "best_local_model"
+    precision: "best_precision"
+    config: "configs/serve/g1_regression_gate.yaml"
+    workload: "W2, A1"
+    load_profile: "constant rate 2-min + 50 A1 samples"
+    primary_metrics: ["p95_ttft", "field_f1"]
+    slo_version: "v1"

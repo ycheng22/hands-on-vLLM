@@ -1,0 +1,6 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Keep Makefile with LF endings for GNU Make compatibility across Linux/WSL
+Makefile text eol=lf
+*.sh text eol=lf
