@@ -533,7 +533,102 @@ def chart_quantization(runs: list[dict], out: Path) -> list[Path]:
     return [save(fig, out, "Q1_quantization")]
 
 
+ACCENT, MUTED = COLORS[0], "#9ca3af"
+
+
+def _mean_of(runs: list[dict], exp: str, level: str, key: str) -> float | None:
+    vals = [
+        r[key]
+        for r in runs
+        if r.get("experiment_id") == exp
+        and r.get("load_level") == level
+        and isinstance(r.get(key), (int, float))
+    ]
+    return statistics.mean(vals) if vals else None
+
+
+def chart_headline(runs: list[dict], out: Path) -> list[Path]:
+    """README hero: what vLLM buys, what 4-bit buys, and what one 8 GB card sustains."""
+    naive = _mean_of(runs, "B1", "conc16", "output_tokens_per_s")
+    vllm = _mean_of(runs, "B2", "conc16", "output_tokens_per_s")
+    f1 = {
+        exp: _eval_json(exp, "extraction_summary.json").get("micro_f1")
+        for exp in QUANT_VARIANTS_IDS
+    }
+    l1 = [
+        r
+        for r in runs
+        if r.get("experiment_id") == "L1" and str(r.get("variant", "")).startswith("W2")
+    ]
+    l1 = [r for r in l1 if "long" not in r["variant"]]
+    if naive is None or vllm is None or not all(f1.values()) or not l1:
+        return []
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
+
+    def bars(ax, labels, vals, colors, fmt):
+        ax.bar(labels, vals, color=colors, width=0.6)
+        for i, v in enumerate(vals):
+            ax.annotate(fmt(v), (i, v), ha="center", va="bottom", fontsize=10, fontweight="bold")
+        ax.margins(y=0.15)
+
+    ax = axes[0]
+    bars(
+        ax,
+        ["Naive HF\ngenerate()", "vLLM\n(defaults)"],
+        [naive, vllm],
+        [MUTED, ACCENT],
+        lambda v: f"{v:,.0f}",
+    )
+    ax.set_ylabel("Output tokens/s, 16 concurrent streams")
+    ax.set_title(f"1 · vLLM: {vllm / naive:.0f}× the throughput", loc="left")
+
+    ax = axes[1]
+    bars(
+        ax,
+        ["1.7B FP16", "4B W4A16\n(GPTQ)", "4B FP16\n(reference)"],
+        [f1["B2"], f1["Q1"], f1["Q0"]],
+        [MUTED, ACCENT, "#d1d5db"],
+        lambda v: f"{v:.3f}",
+    )
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Extraction micro-F1 (test, n=150)")
+    ax.set_title(f"2 · 4-bit 4B: {f1['Q1'] / f1['Q0']:.1%} of FP16 accuracy", loc="left")
+
+    ax = axes[2]
+    by_x: dict[float, list[dict]] = defaultdict(list)
+    for r in l1:
+        sent = r["requests_total"] + (r.get("requests_incomplete") or 0)
+        by_x[round(sent / r["measured_duration_s"], 2)].append(r)
+    xs = sorted(by_x)
+    ax.plot(
+        xs, [stat(by_x[x], "slo_attainment_pct")[0] for x in xs], marker="o", color=ACCENT, lw=2
+    )
+    ax.axhline(95, ls="--", color=MUTED, lw=1)
+    ax.annotate("SLO pass line (95%)", (xs[-1], 95), ha="right", va="bottom", fontsize=8)
+    best = max_sustainable_rate([(x, by_x[x]) for x in xs])
+    if best is not None:
+        ax.axvline(best, ls=":", color=ACCENT, lw=1)
+        ax.annotate(
+            f"{best:g} req/s", (best, 10), xytext=(6, 0), textcoords="offset points", fontsize=9
+        )
+    ax.set_ylim(0, 105)
+    ax.set_xlabel("Measured arrival rate (req/s, Poisson, 2-min windows)")
+    ax.set_ylabel("Requests meeting SLO (%)")
+    ax.set_title(f"3 · 4B W4A16, extraction: {best:g} req/s at SLO", loc="left")
+
+    fig.suptitle(
+        "TurboServe-8G on an RTX 2060 Super 8 GB  ·  runs B1/B2-conc16, eval/results/{B2,Q1,Q0}, L1-W2-*",
+        fontsize=10,
+        color="#4b5563",
+    )
+    return [save(fig, out, "headline")]
+
+
+QUANT_VARIANTS_IDS = [exp for exp, _ in QUANT_VARIANTS]
+
+
 CHARTS: dict[str, Callable[[list[dict], Path], list[Path]]] = {
+    "headline": chart_headline,
     "quantization": chart_quantization,
     "naive_vs_vllm": chart_naive_vs_vllm,
     "kv_capacity": chart_kv_capacity,

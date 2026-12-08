@@ -1,145 +1,126 @@
 # TurboServe-8G
 
-> **SLO-Driven LLM Serving on Consumer GPU (RTX 2060 Super 8GB) with vLLM**
+> **SLO-driven LLM serving on one consumer GPU (RTX 2060 Super, 8 GB) with vLLM.** Every number below comes from a stored run.
 
-[![CI Check](https://img.shields.io/badge/make-check-brightgreen.svg)](#quick-start)
+[![make check](https://img.shields.io/badge/make-check-brightgreen.svg)](#quick-start)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
-[![vLLM](https://img.shields.io/badge/engine-vLLM-purple.svg)](https://github.com/vllm-project/vllm)
+[![vLLM 0.32](https://img.shields.io/badge/vLLM-0.32.0-purple.svg)](https://github.com/vllm-project/vllm)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+![Headline: vLLM 32x naive throughput; 4-bit 4B keeps 98.7% of FP16 accuracy; 0.42 req/s at SLO](docs/charts/headline.png)
 
-## Overview
+## Key results
 
-**TurboServe-8G** is a production-grade LLM inference and serving benchmark engineered specifically for memory-constrained consumer hardware — the **NVIDIA GeForce RTX 2060 Super (8 GB GDDR6)**.
+| | Result | Evidence |
+|---|---|---|
+| **vLLM vs naive** | 478 vs 14.9 output tok/s at 16 streams (**32×**) | `B1-conc16-r1`, `B2-conc16-r*` |
+| **4B in 8 GB** | Qwen3-4B W4A16 GPTQ: extraction F1 **0.844**, **98.7%** of FP16 (0.855); beats 1.7B FP16 (0.678) in the same weight memory | `eval/results/{Q1,Q0,B2}` |
+| **Capacity** | **0.42 req/s** meets SLO v1 on every 2-minute Poisson rep (8/8). Steady 0.35 req/s: 100% | `L1-*-poisson0.25-*`, G1 baseline |
+| **Bursts matter** | 10-minute Poisson at 0.36 req/s fails (83.2% in SLO); misses cluster in one burst | `L1-W2-long-poisson0.25-r1` |
+| **Regression gate** | `make perf-check` passes 7/7 on the production config and blocks `--enforce-eager` (p95 E2E 4.1 → 12.3 s) | [G1](docs/experiments/G1.md) |
+| **`/extract` service** | 20/20 schema-valid on the first try, p95 7.0 s, F1 0.822 | `eval/results/extract_service` |
 
-The project systematically demonstrates how to push serving capacity and goodput to the physical limits of consumer silicon while strictly adhering to production Service Level Objectives (SLOs):
-- **Chat SLO (Workload W1)**: TTFT p95 ≤ 500 ms, ITL p95 ≤ 60 ms, E2E p95 ≤ 16 s.
-- **RAG / Extraction SLO (Workload W2)**: TTFT p95 ≤ 2000 ms, E2E p95 ≤ 8 s, JSON Validity ≥ 98%.
+📄 [Technical report](docs/report.md) · 🧪 [Experiment notes](docs/experiments/README.md) · ✍️ [Blog series](docs/blog/outline.md) · 🎬 [Demo script](docs/demo_script.md)
 
----
+## The question
 
-## The Story
+**How much real traffic can one 8 GB consumer GPU serve under production SLOs, and what does each vLLM feature buy?**
 
-**How much real traffic can one 8 GB consumer GPU serve, and what does each vLLM feature buy?**
-Told as a 5-post blog series ([outline](docs/blog/outline.md)); every experiment gets a short note in [docs/experiments/](docs/experiments/README.md).
+| SLO v1 | p95 TTFT | p95 ITL | p95 E2E | Other |
+|---|---|---|---|---|
+| W1 chat | ≤ 500 ms | ≤ 60 ms | ≤ 16 s | |
+| W2 extraction | ≤ 2 s | — | ≤ 8 s | JSON valid ≥ 98% |
+
+A run passes when ≥ 95% of requests meet every target ([bench/config.py](bench/config.py)).
 
 ```mermaid
 flowchart LR
-    P1["1 · Why vLLM?"] --> P2["2 · Tuning the engine"] --> P3["3 · 4B in 8 GB"] --> P4["4 · Benchmark → service"] --> P5["5 · Scaling out"]
+    P1["1 · Why vLLM?<br/>32× naive"] --> P2["2 · Tuning<br/>every knob costs KV"] --> P3["3 · 4B in 8 GB<br/>98.7% at 4 bits"] --> P4["4 · Service<br/>0.42 req/s at SLO"] --> P5["5 · Scaling out<br/>(Kaggle, pending)"]
 ```
 
-> Targets below are **goals, not results**. Measured numbers will appear here with `run_id` citations.
+## Hardware
 
-- **Naive vs vLLM**: PagedAttention + continuous batching vs a Transformers server.
-- **Engine tuning**: concurrency and preemption, prefix caching, chunked prefill, CUDA graphs, structured outputs, speculative decoding, offline batch.
-- **Quantization**: Qwen3-4B in 8 GB with W4A16 GPTQ / W8A8 INT8; target ≥ 95% accuracy recovery vs an FP16 reference.
-- **Production**: `/extract` FastAPI service with JSON-schema decoding, Prometheus + Grafana, CI performance gate.
-- **Scaling out**: same workloads on Kaggle T4 16 GB and 2× T4 with tensor parallelism.
+| Component | Spec |
+|---|---|
+| GPU | NVIDIA RTX 2060 Super 8 GB (Turing, sm_75), ~6.98 GiB free under WSL2 |
+| CPU / RAM | Intel i7-10700 · 48 GB |
+| OS | Windows 11 + WSL2 Ubuntu 24.04 |
+| Stack | vLLM 0.32.0 (V1) · torch 2.13 · GuideLLM 0.8.1 · LLM Compressor 0.15.0 · lm-eval |
 
----
+## Experiments
 
-## Experiment Matrix (20 Experiments)
+| Post | ID | Question | Headline | Note |
+|:-:|---|---|---|---|
+| 1 | B1 / B2 | Naive `generate()` vs vLLM? | 14.9 vs 478 tok/s at 16 streams | [B1](docs/experiments/B1.md) · [B2](docs/experiments/B2.md) |
+| 1 | M1 | Where do the 8 GB go? | KV pool 23,168 tokens at util 0.80, matches the math | [M1](docs/experiments/M1.md) |
+| 2 | E2.1 | `max-num-seqs` | 239 → 546 tok/s, then preemption storms | [E2.1](docs/experiments/E2.1.md) |
+| 2 | E2.2 | Prefix caching | 1.20 → 2.27 req/s at 75% shared prefix | [E2.2](docs/experiments/E2.2.md) |
+| 2 | E2.3 | Chunked prefill | p95 TTFT 2.80 → 1.94 s (budget 2048) | [E2.3](docs/experiments/E2.3.md) |
+| 2 | E2.4 | CUDA graphs | ITL 29.6 → 10.7 ms, costs 3,088 KV tokens | [E2.4](docs/experiments/E2.4.md) |
+| 2 | E2.5 | JSON-schema decoding | schema validity 74.3 → 100% | [E2.5](docs/experiments/E2.5.md) |
+| 2 | E2.7 | N-gram speculative decoding | p95 E2E 5.95 → 4.87 s at 4 streams; slower alone | [E2.7](docs/experiments/E2.7.md) |
+| 2 | E2.8 | Offline batch vs server | 2.00 vs 1.93 docs/s | [E2.8](docs/experiments/E2.8.md) |
+| 3 | Q0 / Q1 | 4B at 4 bits | F1 0.844 vs 0.855 FP16 (98.7%) | [Q0](docs/experiments/Q0.md) · [Q1](docs/experiments/Q1.md) |
+| 4 | L1 | Max rate at SLO | 0.42 req/s (2-min), < 0.36 sustained Poisson | [L1](docs/experiments/L1.md) |
+| 4 | G1 | CI regression gate | catches a one-flag regression | [G1](docs/experiments/G1.md) |
+| 5 | C1 / C3 | T4 16 GB, 2× T4 TP=2 | not run yet ([Kaggle notebook](notebooks/kaggle_c1_c3_q0.ipynb)) | — |
 
-| Post | Experiments | Topic |
-|:----:|-------------|-------|
-| 1 | `B1` `B2` `M1` | Naive vs vLLM, KV cache memory |
-| 2 | `E2.1` `E2.2` `E2.3` `E2.4` `E2.5` `E2.7` `E2.8` `E2.9` | Engine settings and their trade-offs |
-| 3 | `Q0` `Q1` `Q2` `Q3` `S1` | Quantization and accuracy recovery |
-| 4 | `L1` `G1` | Capacity at SLO, regression gate |
-| 5 | `C1` `C3` | T4 16 GB, tensor parallel 2× T4 |
+Not run: E2.9 multi-LoRA, Q2 W8A8, Q3 AWQ, S1 7B (optional/extension). See [report §6](docs/report.md#6-lessons--limitations) for limitations.
 
-**Tiers** — Core (11): B1, B2, M1, E2.1, E2.2, E2.5, E2.7, Q0, Q1, L1, G1 · Extension (6): E2.3, E2.4, E2.8, Q2, C1, C3 · Optional (3): E2.9, Q3, S1.
-**Hardware** — local RTX 2060 Super for everything except Q0 and C1 (Kaggle T4), C3 (Kaggle 2× T4), and quantization jobs (Kaggle).
+## Quick start
 
----
-
-## Quick Start
-
-### Prerequisites
-- Python 3.12+
-- [`uv`](https://github.com/astral-sh/uv) package manager
-- WSL2 with Ubuntu 24.04 (for GPU serving with CUDA 12.1+)
-
-### 1. Installation
-Clone the repository and install development dependencies:
+**Prerequisites:** WSL2 Ubuntu 24.04 with an NVIDIA driver, [`uv`](https://github.com/astral-sh/uv), Python 3.12.
 
 ```bash
-git clone https://github.com/ycheng22/hands-on-vLLM.git
-cd hands-on-vLLM
-
-# Install dependencies via uv
-uv sync --group dev
+git clone https://github.com/ycheng22/hands-on-vLLM.git && cd hands-on-vLLM
+cp .env.example .env          # set HF_HOME (models are cached there, never re-downloaded)
+make setup                    # uv sync --all-groups
+make check                    # ruff + pytest (CPU only)
+make report                   # regenerate every chart in docs/charts/ from stored results
 ```
 
-### 2. Verify Repository Scaffold
-Run the automated linting and CPU unit test suite:
+Serve and query (GPU):
 
 ```bash
-# Using Make (Linux / WSL2):
-make check
-
-# Or directly with uv:
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest tests/ -v
+make quantize                                  # once: GPTQ W4A16 of Qwen3-4B (~15 min on the 2060)
+make serve CONFIG=configs/serve/l1.yaml        # production config, :8000
+make app                                       # FastAPI /extract, :8080
+make smoke SMOKE_MODEL=Qwen/Qwen3-4B           # 100 requests through vLLM
+make perf-check                                # G1 gate vs bench/baselines/g1.json
+bash scripts/demo.sh                           # all of the above, end to end
 ```
 
-### 3. Environment Configuration
-Copy the environment template and configure your local settings:
+Benchmarks: `make bench EXP=<ID> LAUNCH=1` starts the config from [configs/experiments.yaml](configs/experiments.yaml), drives GuideLLM, and writes `bench/results/<hardware>/<date>/<run_id>/`. Full stack with Prometheus + Grafana: `make up` (Docker; not verified on this machine).
 
-```bash
-cp .env.example .env
-```
-
----
-
-## Repository Structure
+## Repository structure
 
 ```
-.
-├── configs/                  # Experiment registry and serving YAML configurations
-│   ├── experiments.yaml      # Master registry defining all 20 experiments
-│   ├── registry.py           # Pydantic schema and registry loader
-│   └── serve/                # Per-experiment vLLM engine configurations
-├── app/                      # FastAPI travel document extraction microservice
-├── bench/                    # Benchmark runner, GuideLLM wrapper, and results storage
-├── data/                     # Seeded travel-document generator, schema, splits, scorer
-├── eval/                     # Evaluation runners (lm-eval, extraction eval)
-├── quantize/                 # GPTQ, AWQ, and SmoothQuant recipes (run on Kaggle)
-├── analysis/                 # Result aggregation and automated report chart plotting
-├── observability/            # Prometheus scrape configs and Grafana dashboards
-├── scripts/                  # Utilities for environment probing and flag checks
-├── tests/                    # Pytest test suite
-├── docs/                     # Documentation, metrics matrices, and technical report
-│   ├── plans/                # Milestone implementation plans (MS0 to MS7)
-│   ├── experiments/          # One concise note per experiment (blog raw material)
-│   ├── blog/                 # Blog series outline and drafts
-│   ├── environment.md        # Hardware and software environment details
-│   ├── compatibility.md      # vLLM CLI flag compatibility log
-│   ├── metrics.md            # Metric definitions and Prometheus mappings
-│   ├── changelog.md          # Version changelog
-│   └── report.md             # Technical report and findings
-├── pyproject.toml            # uv project definition and dependency groups
-├── Makefile                  # Project automation commands
-└── ruff.toml                 # Ruff linting and formatting configuration
+configs/        experiment registry + one vLLM YAML per experiment (serve/)
+bench/          GuideLLM driver, workloads W1–W5, SLO/goodput, stored results, gate baseline
+data/           seeded travel-document generator, schema, splits, scorer
+eval/           extraction eval (A1), lm-eval (A2), recovery table, stored results
+quantize/       calibration set + GPTQ W4A16 recipe (LLM Compressor)
+analysis/       aggregation + every chart (charts.py)
+app/            FastAPI /extract service + demo UI
+observability/  Prometheus scrape config + Grafana dashboard
+scripts/        perf_check (G1), extract_smoke, l1_knee, demo
+docs/           report, experiment notes, blog outline, plans, compatibility log
 ```
 
----
+## Milestones
 
-## Project Milestones
+- [x] **MS0** Repo scaffold · **MS1** Environment & smoke serving · **MS2** Data, schema & scorer
+- [x] **MS3** Benchmark harness (GuideLLM, GPU telemetry, goodput)
+- [x] **MS4** Baselines & serving experiments (B1, B2, M1, E2.1–E2.5, E2.7, E2.8)
+- [x] **MS5** Quantization & accuracy (Q0, Q1)
+- [x] **MS6** Capacity, service & observability (L1, G1, `/extract`)
+- [x] **MS7** Packaging (README, report, headline chart, demo script)
+- [ ] Post 5: C1/C3 on Kaggle · blog drafts · demo recording
 
-- [x] **MS0**: Repo Scaffold — uv setup, ruff, pytest, experiment registry, docs stubs
-- [x] **MS1**: Environment & Smoke Serving — RTX 2060 Super validation, startup memory parser
-- [x] **MS2**: Data, Schema & Scorer — Seeded travel document generator, Pydantic schema, F1 scorer
-- [ ] **MS3**: Benchmark Harness — GuideLLM automation, GPU telemetry, goodput evaluator
-- [ ] **MS4**: Baselines & Serving Experiments — Runs for B1, B2, M1, E2.1, E2.2, E2.5, E2.7
-- [ ] **MS5**: Quantization & Accuracy — W4A16 GPTQ on 4B model, accuracy recovery evaluation
-- [ ] **MS6**: Capacity, Service & Observability — L1 capacity sweep, FastAPI `/extract`, Grafana dashboard
-- [ ] **MS7**: Packaging & Blog — 5-post blog series, headline charts, technical report, Kaggle repro notebook
+## Acknowledgments
 
----
+[vLLM](https://github.com/vllm-project/vllm) · [GuideLLM](https://github.com/vllm-project/guidellm) · [LLM Compressor](https://github.com/vllm-project/llm-compressor) · [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) · [Qwen3](https://huggingface.co/Qwen) models.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
