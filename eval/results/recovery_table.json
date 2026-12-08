@@ -29,23 +29,23 @@
   },
   {
     "metric": "A2 GSM8K strict",
-    "Q0": null,
-    "Q1": 0.624,
-    "Q1_recovery_pct": null,
+    "Q0": 0.57,
+    "Q1": 0.65,
+    "Q1_recovery_pct": 114.03508771929826,
     "gate_pct": 95.0
   },
   {
     "metric": "A2 GSM8K flexible",
-    "Q0": null,
-    "Q1": 0.824,
-    "Q1_recovery_pct": null,
+    "Q0": 0.8,
+    "Q1": 0.84,
+    "Q1_recovery_pct": 105.0,
     "gate_pct": null
   },
   {
     "metric": "A2 IFEval prompt-strict",
-    "Q0": null,
-    "Q1": 0.724,
-    "Q1_recovery_pct": null,
+    "Q0": 0.73,
+    "Q1": 0.67,
+    "Q1_recovery_pct": 91.78082191780823,
     "gate_pct": 95.0
   },
   {

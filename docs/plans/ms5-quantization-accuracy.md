@@ -350,4 +350,4 @@ python eval/recovery_table.py --reference eval/results/Q0/ --quantized eval/resu
 | Q2 W8A8 / Q3 AWQ | Not run | Extension/optional; Q1 already meets the ≥ 95% gate, and W8A8 weights (~4.5 GB) would leave little KV room on 8 GB. |
 | Compare to FP16 only | Also the 1.7B FP16 A1 baseline (`eval/results/B2`) | The real question on 8 GB: bigger-and-4-bit vs smaller-and-16-bit. |
 
-Acceptance: A1 micro-F1 recovery **98.7%** (Q1 0.844 vs Q0 0.855, ≥ 95% gate) — `eval/results/recovery_table.md`.
+Acceptance: A1 micro-F1 recovery **98.7%** (Q1 0.844 vs Q0 0.855, ≥ 95% gate) — `eval/results/recovery_table.md`. A2 on the first 100: GSM8K strict 114%, IFEval prompt-strict **91.8% (misses the 95% gate; ±4.6-point s.e. at n=100)**.
