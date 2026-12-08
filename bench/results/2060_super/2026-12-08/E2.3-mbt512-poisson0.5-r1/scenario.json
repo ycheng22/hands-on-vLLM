@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "name": "E2.3-mbt512-poisson0.5-r1"
+  },
+  "spec": {
+    "backend": {
+      "kind": "openai_http",
+      "target": "http://localhost:8000",
+      "model": "Qwen/Qwen3-1.7B",
+      "request_format": "/v1/chat/completions",
+      "stream": true,
+      "extras": {
+        "body": {
+          "temperature": 0.0,
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          },
+          "ignore_eos": true
+        }
+      },
+      "max_tokens": 128
+    },
+    "profile": {
+      "kind": "poisson",
+      "rate": [
+        0.5
+      ]
+    },
+    "constraints": [
+      {
+        "kind": "max_requests",
+        "count": 1000
+      },
+      {
+        "kind": "max_duration",
+        "seconds": 90.0
+      }
+    ],
+    "tokenizer": {
+      "kind": "hf_auto",
+      "model": "Qwen/Qwen3-1.7B"
+    },
+    "data": [
+      {
+        "kind": "json_file",
+        "path": "bench/results/2060_super/2026-12-08/E2.3-mbt512-poisson0.5-r1/workload.jsonl"
+      }
+    ],
+    "seed": {
+      "kind": "static",
+      "value": 42
+    },
+    "outputs": [
+      {
+        "kind": "json",
+        "path": "bench/results/2060_super/2026-12-08/E2.3-mbt512-poisson0.5-r1/guidellm.json"
+      }
+    ]
+  }
+}

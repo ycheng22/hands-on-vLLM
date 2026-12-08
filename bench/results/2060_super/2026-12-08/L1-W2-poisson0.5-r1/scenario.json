@@ -1,0 +1,238 @@
+{
+  "metadata": {
+    "name": "L1-W2-poisson0.5-r1"
+  },
+  "spec": {
+    "backend": {
+      "kind": "openai_http",
+      "target": "http://localhost:8000",
+      "model": "Qwen/Qwen3-4B",
+      "request_format": "/v1/chat/completions",
+      "stream": true,
+      "extras": {
+        "body": {
+          "temperature": 0.0,
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          },
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "travel_document",
+              "schema": {
+                "$defs": {
+                  "DocType": {
+                    "enum": [
+                      "flight",
+                      "hotel",
+                      "car_rental",
+                      "other"
+                    ],
+                    "title": "DocType",
+                    "type": "string"
+                  },
+                  "Price": {
+                    "properties": {
+                      "amount": {
+                        "exclusiveMinimum": 0,
+                        "title": "Amount",
+                        "type": "number"
+                      },
+                      "currency": {
+                        "pattern": "^[A-Z]{3}$",
+                        "title": "Currency",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "title": "Price",
+                    "type": "object"
+                  },
+                  "Segment": {
+                    "description": "One flight leg. Times are local to each airport, ISO 8601 to the minute.",
+                    "properties": {
+                      "flight_number": {
+                        "pattern": "^[A-Z0-9]{2}[0-9]{1,4}$",
+                        "title": "Flight Number",
+                        "type": "string"
+                      },
+                      "origin_iata": {
+                        "pattern": "^[A-Z]{3}$",
+                        "title": "Origin Iata",
+                        "type": "string"
+                      },
+                      "destination_iata": {
+                        "pattern": "^[A-Z]{3}$",
+                        "title": "Destination Iata",
+                        "type": "string"
+                      },
+                      "depart_local": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+                        "title": "Depart Local",
+                        "type": "string"
+                      },
+                      "arrive_local": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+                        "title": "Arrive Local",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "flight_number",
+                      "origin_iata",
+                      "destination_iata",
+                      "depart_local",
+                      "arrive_local"
+                    ],
+                    "title": "Segment",
+                    "type": "object"
+                  },
+                  "Stay": {
+                    "description": "A date span at a city: hotel check-in/out, or car-rental pick-up/return.",
+                    "properties": {
+                      "check_in_date": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "title": "Check In Date",
+                        "type": "string"
+                      },
+                      "check_out_date": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "title": "Check Out Date",
+                        "type": "string"
+                      },
+                      "city": {
+                        "minLength": 1,
+                        "title": "City",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "check_in_date",
+                      "check_out_date",
+                      "city"
+                    ],
+                    "title": "Stay",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "doc_type": {
+                    "$ref": "#/$defs/DocType"
+                  },
+                  "booking_reference": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Booking Reference"
+                  },
+                  "traveler_names": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Traveler Names",
+                    "type": "array"
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Provider"
+                  },
+                  "segments": {
+                    "items": {
+                      "$ref": "#/$defs/Segment"
+                    },
+                    "title": "Segments",
+                    "type": "array"
+                  },
+                  "stay": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Stay"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "total_price": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Price"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "doc_type",
+                  "booking_reference",
+                  "traveler_names",
+                  "provider",
+                  "segments",
+                  "stay",
+                  "total_price"
+                ],
+                "title": "TravelDocument",
+                "type": "object"
+              },
+              "strict": true
+            }
+          }
+        }
+      },
+      "max_tokens": 512
+    },
+    "profile": {
+      "kind": "poisson",
+      "rate": [
+        0.5
+      ]
+    },
+    "constraints": [
+      {
+        "kind": "max_requests",
+        "count": 100000
+      },
+      {
+        "kind": "max_duration",
+        "seconds": 120.0
+      }
+    ],
+    "tokenizer": {
+      "kind": "hf_auto",
+      "model": "Qwen/Qwen3-4B"
+    },
+    "data": [
+      {
+        "kind": "json_file",
+        "path": "bench/results/2060_super/2026-12-08/L1-W2-poisson0.5-r1/workload.jsonl"
+      }
+    ],
+    "seed": {
+      "kind": "static",
+      "value": 42
+    },
+    "outputs": [
+      {
+        "kind": "json",
+        "path": "bench/results/2060_super/2026-12-08/L1-W2-poisson0.5-r1/guidellm.json"
+      }
+    ]
+  }
+}

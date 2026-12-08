@@ -1,0 +1,15 @@
+# ==============================================================================
+# G1 negative test: the L1 production config with one "harmless-looking" change,
+# --enforce-eager (E2.4: ~3x slower decode). The perf gate must FAIL against
+# bench/baselines/g1.json, which was recorded with configs/serve/l1.yaml.
+# ==============================================================================
+model: "/mnt/d/huggingface_cache/local-models/Qwen3-4B-W4A16-G128"
+served-model-name: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'
+enforce-eager: true

@@ -42,6 +42,8 @@ Installed into `.venv-linux` only (`uv pip install guidellm==0.8.1`); verified 2
 | Backend | `openai_http`, `request_format: /v1/chat/completions`, `extras.body` merged into every request; `max_tokens` caps without `ignore_eos` |
 | Report | Per-request stats in `benchmarks[0].requests.{successful,errored,incomplete}`, incl. generated `output` text |
 | Mock server | `guidellm mock-server --port 8100 --model ...` works; **`--processor` crashes** (NotImplementedError). No `/metrics`. |
+| Poisson rate | **Offered ~1.5–1.7× the nominal rate** in 2-minute runs (0.25 → 0.43, 1.0 → 1.54 req/s incl. in-flight; `L1-W1-poisson*-r1`). Draws use a fixed `random_seed` (42). L1 plots the *measured* arrival rate. |
+| `requests_total` | Counts finished requests only; in-flight ones at the cutoff are `incomplete`. Arrivals = total + incomplete. |
 
 ---
 
@@ -50,4 +52,4 @@ Installed into `.venv-linux` only (`uv pip install guidellm==0.8.1`); verified 2
 1. **Precision**: Turing Tensor Cores (CC 7.5) natively support FP16 and INT8/INT4 (via GPTQ/AWQ). BF16 is not supported in hardware and falls back to software emulation or fails. Serving must use `--dtype half` or `--dtype float16`.
 2. **Memory Utilization**: Setting `--gpu-memory-utilization 0.85` reserves ~6.96 GB VRAM, leaving ~1.2 GB for the Windows display driver and CUDA runtime. This prevents out-of-memory errors.
 3. **Context Length**: `--max-model-len 4096` provides a comfortable context window while leaving sufficient KV blocks (approx 1,000–1,200 blocks) to support concurrency 4–8.
-4. **CUDA Graphs**: Default CUDA graphs consume ~1–1.5 GB VRAM on startup. For larger models or higher context, `--enforce-eager` can be toggled to trade ~10% latency for ~1.5 GB extra KV cache.
+4. **CUDA Graphs**: measured in E2.4, `--enforce-eager` frees ~0.33 GiB (+3,088 KV tokens) and saves 14 s of startup, but makes decode ~2.8× slower (ITL p50 10.7 → 29.6 ms; `E2.4-*`). Keep graphs on unless the model does not fit otherwise.

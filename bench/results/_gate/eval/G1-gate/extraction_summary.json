@@ -1,0 +1,25 @@
+{
+  "experiment_id": "G1",
+  "model": "Qwen/Qwen3-4B",
+  "split": "dev",
+  "split_hash": "d9b8a89900da199281ac2e0f9904dcbd190b6e931398f65353ccad19955161c6",
+  "json_schema": true,
+  "timestamp": "2026-12-08T21:37:35+00:00",
+  "wall_time_s": 37.5,
+  "fenced_pct": 0.0,
+  "truncated_pct": 0.0,
+  "n": 50,
+  "json_validity_rate": 1.0,
+  "schema_validity_rate": 1.0,
+  "micro_f1": 0.8479,
+  "exact_match_rate": 0.38,
+  "per_field_f1": {
+    "doc_type": 0.94,
+    "booking_reference": 0.8,
+    "traveler_names": 0.4156,
+    "provider": 0.989,
+    "segments": 0.9333,
+    "stay": 0.899,
+    "total_price": 0.975
+  }
+}

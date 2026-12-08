@@ -1,4 +1,4 @@
-.PHONY: help setup check lint format test serve bench aggregate naive-server data report env-report smoke clean \n	calibration quantize eval-extraction eval-lm recovery-table app up down perf-check
+.PHONY: help setup check lint format test serve bench aggregate naive-server data report env-report smoke clean calibration quantize eval-extraction eval-lm recovery-table app up down perf-check
 
 # Cross-platform venv isolation: if Windows created .venv/Scripts, use .venv-linux under Linux/WSL
 ifeq ($(OS),Windows_NT)

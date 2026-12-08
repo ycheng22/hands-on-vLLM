@@ -20,6 +20,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 
 COLORS = ["#2563eb", "#ea580c", "#16a34a", "#9333ea", "#dc2626", "#0891b2"]
 plt.rcParams.update(
@@ -95,7 +96,7 @@ def line_panels(
 ) -> None:
     for ax, (key, label) in zip(ax_list, metrics, strict=True):
         for i, (name, points) in enumerate(series.items()):
-            pts = sorted(points)
+            pts = sorted(points, key=lambda p: p[0])
             xs, ys, lo, hi = [], [], [], []
             for x, reps in pts:
                 m, a, b = stat(reps, key)
@@ -211,13 +212,15 @@ def chart_kv_capacity(runs: list[dict], out: Path) -> list[Path]:
 
 
 def _variant_series(runs, exp, x_fn: Callable[[dict], float | None], series_fn) -> dict:
-    series: dict[str, list] = defaultdict(list)
+    # Groups that land on the same x in one series (e.g. a sweep point and its confirmation
+    # reps) are merged, so each x carries every repetition.
+    series: dict[str, dict[float, list]] = defaultdict(lambda: defaultdict(list))
     for reps in grouped(runs, exp).values():
         x = x_fn(reps[0])
         if x is None:
             continue
-        series[series_fn(reps[0])].append((x, reps))
-    return dict(series)
+        series[series_fn(reps[0])][x].extend(reps)
+    return {name: sorted(pts.items()) for name, pts in series.items()}
 
 
 def chart_max_num_seqs(runs: list[dict], out: Path) -> list[Path]:
@@ -326,9 +329,11 @@ def _grouped_bar_chart(by_id, out, name, title, metrics, order) -> list[Path]:
             pos = [j + (i - (len(series_names) - 1) / 2) * width for j in range(len(xs))]
             vals = [stat(cells.get((s, x), []), key)[0] for x in xs]
             ax.bar(pos, [v or 0 for v in vals], width, label=s, color=COLORS[i % len(COLORS)])
-            for p, v in zip(pos, vals, strict=True):
-                if v is not None:
-                    ax.annotate(f"{v:.3g}", (p, v), ha="center", va="bottom", fontsize=7)
+            if len(series_names) <= 3:  # labels overlap beyond 3 bars per group
+                for p, v in zip(pos, vals, strict=True):
+                    if v is not None:
+                        text = f"{v:,.0f}" if v >= 100 else f"{v:.3g}"
+                        ax.annotate(text, (p, v), ha="center", va="bottom", fontsize=7)
         ax.set_xticks(range(len(xs)), xs)
         ax.set_ylabel(label)
         ax.legend(fontsize=8)
@@ -377,10 +382,11 @@ def chart_chunked_prefill(runs: list[dict], out: Path) -> list[Path]:
         "E2.3_chunked_prefill",
         "E2.3: chunked prefill and max-num-batched-tokens (W5 mixed, Poisson)",
         [
-            ("itl_p99_ms", "p99 ITL (ms)"),
+            ("ttft_p50_ms", "p50 TTFT (ms)"),
             ("ttft_p95_ms", "p95 TTFT (ms)"),
-            ("output_tokens_per_s", "Output tokens/s"),
+            ("itl_p95_ms", "p95 ITL (ms, per-request mean)"),
         ],
+        order=["off", "mbt512", "mbt2048", "mbt8192"],
     )
 
 
@@ -417,7 +423,7 @@ def chart_offline(runs: list[dict], out: Path) -> list[Path]:
 def max_sustainable_rate(reps_by_rate: list[tuple[float, list[dict]]]) -> float | None:
     """Highest offered rate whose runs all pass SLO v1 with no growing queue."""
     best = None
-    for rate, reps in sorted(reps_by_rate):
+    for rate, reps in sorted(reps_by_rate, key=lambda p: p[0]):
         ok = all(r.get("slo_pass") and (r.get("waiting_slope_per_s") or 0) < 0.05 for r in reps)
         if ok:
             best = rate
@@ -427,9 +433,18 @@ def max_sustainable_rate(reps_by_rate: list[tuple[float, list[dict]]]) -> float 
 
 
 def chart_capacity(runs: list[dict], out: Path) -> list[Path]:
-    series = _variant_series(
-        runs, "L1", lambda r: r["_manifest"].get("offered_rate"), lambda r: r["variant"]
-    )
+    # x = measured arrival rate (completed + in-flight requests / duration). GuideLLM 0.8.1's
+    # Poisson profile offered ~1.5-1.7x the nominal rate here (docs/compatibility.md).
+    # Series = workload (W1-knee -> W1).
+    def arrival_rate(r: dict) -> float | None:
+        if not r.get("measured_duration_s"):
+            return None
+        sent = r["requests_total"] + (r.get("requests_incomplete") or 0)
+        return round(sent / r["measured_duration_s"], 2)
+
+    # The 10-minute "-long" runs use a different window; they are reported in the L1 note.
+    sweep = [r for r in runs if "long" not in str(r.get("variant", ""))]
+    series = _variant_series(sweep, "L1", arrival_rate, lambda r: r["variant"].split("-")[0])
     if not series:
         return []
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
@@ -441,16 +456,30 @@ def chart_capacity(runs: list[dict], out: Path) -> list[Path]:
             ("ttft_p95_ms", "p95 TTFT (ms)"),
             ("e2e_p95_s", "p95 E2E (s)"),
         ],
-        "Offered Poisson rate (req/s)",
+        "Measured arrival rate (req/s, Poisson)",
     )
-    for i, pts in enumerate(series.values()):
+    lines = []
+    for i, (name, pts) in enumerate(series.items()):
         best = max_sustainable_rate(pts)
         if best is not None:
             axes[0].axvline(best, ls="--", color=COLORS[i % len(COLORS)], alpha=0.6)
-            axes[0].annotate(
-                f"max @ SLO: {best:g}", (best, 0), rotation=90, fontsize=8, va="bottom", ha="right"
-            )
+            lines.append(f"{name}: {best:g} req/s")
+    if lines:
+        axes[0].text(
+            0.55,
+            0.04,
+            "Max rate, every rep passes SLO\n" + "\n".join(lines),
+            transform=axes[0].transAxes,
+            fontsize=8,
+            ha="center",
+            va="bottom",
+            bbox={"boxstyle": "round", "fc": "white", "ec": "#bbbbbb"},
+        )
     axes[1].set_yscale("log")
+    fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}")
+    axes[1].yaxis.set_major_formatter(fmt)
+    axes[1].yaxis.set_minor_locator(matplotlib.ticker.FixedLocator([200, 300, 500, 2000]))
+    axes[1].yaxis.set_minor_formatter(fmt)
     fig.suptitle("L1: capacity envelope — goodput vs offered load (Poisson)")
     return [save(fig, out, "L1_capacity")]
 

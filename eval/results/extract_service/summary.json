@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-12-08T21:37:55+00:00",
+  "app_url": "http://localhost:8080",
+  "health": {
+    "status": "ok",
+    "vllm": true,
+    "model": "Qwen/Qwen3-4B"
+  },
+  "split": "dev",
+  "n": 20,
+  "status_counts": {
+    "200": 20
+  },
+  "success_rate": 1.0,
+  "first_attempt_valid_rate": 1.0,
+  "latency_p50_s": 3.348,
+  "latency_p95_s": 7.001,
+  "micro_f1": 0.8223,
+  "wall_time_s": 18.3,
+  "metrics_exposed": true
+}

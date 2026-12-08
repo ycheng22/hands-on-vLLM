@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.6.0] - 2026-12-08 (Milestone MS6)
+
+### Added
+- Production serving config `configs/serve/l1.yaml` (Qwen3-4B W4A16); app, `perf_check.py` and compose default to it.
+- L1 sweep and confirmation sessions (`bench/sessions/ms6*.sh`, `l1_w1_confirm.sh`), `scripts/l1_knee.py`.
+- G1 regression gate baseline `bench/baselines/g1.json`, negative test `bench/sessions/g1_negative.sh` with
+  `configs/serve/g1_regression_eager.yaml`.
+- `scripts/extract_smoke.py` (`/extract` end-to-end on dev docs), `scripts/demo.sh`, `docs/demo_script.md`.
+- Chart `L1_capacity.png`; notes [L1](experiments/L1.md), [G1](experiments/G1.md).
+
+### Results
+- Max rate meeting SLO v1 on every rep: **0.42 req/s** measured (2-min Poisson, 8/8 runs); 0.50 req/s passes 5/8.
+- 10-minute Poisson at 0.36 req/s fails (83.2% in SLO): misses cluster in bursts. Constant 0.35 req/s holds 100%.
+- G1: PASS 7/7 on re-run; `--enforce-eager` FAILs (p95 E2E 4.07 → 12.3 s, SLO 72.5%), exit 1.
+- `/extract`: 20/20 valid on first attempt, p95 7.0 s, F1 0.822.
+
+### Fixed
+- Capacity chart crashed when two run groups shared an arrival rate; groups now merge per x.
 ## [0.5.0] - 2026-12-08 (Milestone MS5)
 
 ### Added
@@ -19,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Results
 - A1 micro-F1: 1.7B FP16 0.678 · 4B W4A16 0.844 · 4B FP16 0.855 → **98.7% recovery**.
+- A2 (first 100): GSM8K strict 0.65 vs 0.57; IFEval prompt-strict 0.67 vs 0.73 (91.8%, below the 95% gate).
 
 ### Fixed
 - lm-eval request timeout raised to 3600 s (CPU-offloaded decode is ~1 step/s).

@@ -34,6 +34,7 @@ flowchart LR
 - **Trade-off card so far:**
   - E2.1 `max-num-seqs` 4 → 32: 239 → 546 tok/s; a KV pool too small for the cap costs 135 preemptions and p95 TTFT of 10.3 s (`E2.1-*`)
   - E2.2 prefix caching at 75% reuse: 1.20 → 2.27 req/s, p50 TTFT −61%; free at 0% reuse (`E2.2-on-s0.75-conc8-r1`)
+  - E2.3 chunked prefill (budget 2048): p95 TTFT 2.80 → 1.94 s for mixed long/short prompts; useless once KV is full (`E2.3-*`)
   - E2.4 CUDA graphs: ITL 29.6 → 10.7 ms, 3× single-stream throughput; costs 14 s of startup and 3k KV tokens (`E2.4-*`)
   - E2.5 JSON schema: schema validity 74 → 100%, F1 0.68 → 0.75, same latency (`E2.5-*`)
   - E2.7 n-gram spec decode: 8% acceptance; single-stream throughput slightly worse, W2 p95 E2E 5.95 → 4.87 s, −19% KV (`E2.7-*`)
@@ -56,7 +57,9 @@ flowchart LR
 - **Question:** What is the maximum sustainable request rate at the SLO, and how do we keep it from regressing?
 - **Experiments:** L1 (capacity envelope, goodput knee) · G1 (CI regression gate) · `/extract` service
 - **Concepts:** goodput vs throughput, the saturation knee, Prometheus metrics, perf gates
-- **Headline chart:** goodput vs offered load, with the knee marked
+- **Headline chart:** goodput vs offered load, with the knee marked (`docs/charts/L1_capacity.png`)
+- **Numbers so far:** 4B W4A16 passes SLO v1 at **0.42 req/s** measured on every rep, chat and extraction (8/8 two-minute Poisson runs, `L1-*-poisson0.25-*`) · 0.50 req/s passes only 5/8 · a 10-minute Poisson run at **0.36 req/s fails** (83.2% in SLO; misses cluster in a 79-request 2-minute burst, `L1-W2-long-poisson0.25-r1`) · smooth 0.35 req/s holds 100% · KV ~20% and queue 0 during the misses, so per-token latency under concurrency is the limit · F1 0.86–0.88 at every load · G1 gate passes 7/7 on a re-run · `/extract` 20/20 valid on the first try, p95 7.0 s, F1 0.822 (`eval/results/extract_service`)
+- **Hook:** "How many users can it serve? Depends how bursty they are. The same card passes at 0.42 req/s for 2 minutes and fails at 0.36 for 10."
 - **Diagrams:** service architecture (app → vLLM → Prometheus → Grafana); CI gate flow
 - **Bridge:** That's the ceiling for one 8 GB card. What would more hardware buy?
 

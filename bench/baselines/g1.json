@@ -1,0 +1,13 @@
+{
+  "run_dir": "bench/results/_gate/2060_super/2026-12-08/G1-gate-constant0.35-r1",
+  "config": "configs/serve/l1.yaml",
+  "rate": 0.35,
+  "ttft_p95_ms": 343.56,
+  "e2e_p95_s": 4.073,
+  "goodput_rps": 0.35,
+  "slo_attainment_pct": 100.0,
+  "error_rate_pct": 0.0,
+  "micro_f1": 0.8468,
+  "json_validity_pct": 100.0,
+  "timestamp": "2026-12-08T21:34:27+00:00"
+}
