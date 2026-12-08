@@ -95,7 +95,7 @@ graph LR
 |-----------|:---:|:---:|:---:|-----------------|
 | MS0 Repo scaffold | ☑ | ☑ | ☑ | |
 | MS1 Environment and smoke serving | ☑ | ☑ | ☑ | Gate 2 used Qwen1.5-4B-Chat-AWQ as a stand-in; Qwen3-4B W4A16 is validated in MS5 |
-| MS2 Data, schema, and scorer | ☐ | ☐ | ☐ | |
+| MS2 Data, schema, and scorer | ☑ | ☑ | ☑ | seed 42 hashes in `data/generated/split_hashes.json`; see `data/README.md` |
 | MS3 Benchmark harness | ☐ | ☐ | ☐ | |
 | MS4 Baselines and serving experiments | ☐ | ☐ | ☐ | |
 | MS5 Quantization and accuracy | ☐ | ☐ | ☐ | |

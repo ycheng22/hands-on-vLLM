@@ -41,8 +41,7 @@ models/
 checkpoints/
 
 # Data cache & temporary files
-data/*
-!data/.gitkeep
+data/generated/
 *.parquet
 *.jsonl.gz
 *.log

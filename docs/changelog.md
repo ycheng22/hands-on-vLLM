@@ -21,8 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `docs/experiments/` (workflow, index, note template) and `docs/blog/outline.md`.
 - AGENTS.md §4: write an experiment note after every run.
 
-### Planned (Milestone MS2)
-- Seeded synthetic travel-document generator, Pydantic extraction schema, and scorer (see [MS2 plan](plans/ms2-data-schema-scorer.md)).
+### Added (Milestone MS2)
+- `data/generator.py`: seeded generator; 20 template families (4 doc types × 5 layouts), per-sample format variation and OCR noise, negative `other` docs, distractor amounts. `make data` → calibration 256 / dev 50 / test 150.
+- `data/splits.py`: layout-level split isolation; SHA-256 split hashes (identical on Windows and WSL).
+- `data/schema.py`: `TravelDocument` with validating normalizers; `extraction_json_schema()` for structured outputs.
+- `data/scorer.py`: pair-based TP/FP/FN scoring: per-field F1, micro F1, exact match, validity rates, recovery.
+- `data/README.md`: dataset and scoring overview.
 
 ---
 

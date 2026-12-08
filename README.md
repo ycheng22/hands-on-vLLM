@@ -104,8 +104,8 @@ cp .env.example .env
 │   └── serve/                # Per-experiment vLLM engine configurations
 ├── app/                      # FastAPI travel document extraction microservice
 ├── bench/                    # Benchmark runner, GuideLLM wrapper, and results storage
-├── data/                     # Seeded synthetic travel document generators and splits
-├── eval/                     # Evaluation scorer: JSON validity, per-field and micro F1
+├── data/                     # Seeded travel-document generator, schema, splits, scorer
+├── eval/                     # Evaluation runners (lm-eval, extraction eval)
 ├── quantize/                 # GPTQ, AWQ, and SmoothQuant recipes (run on Kaggle)
 ├── analysis/                 # Result aggregation and automated report chart plotting
 ├── observability/            # Prometheus scrape configs and Grafana dashboards
@@ -131,7 +131,7 @@ cp .env.example .env
 
 - [x] **MS0**: Repo Scaffold — uv setup, ruff, pytest, experiment registry, docs stubs
 - [x] **MS1**: Environment & Smoke Serving — RTX 2060 Super validation, startup memory parser
-- [ ] **MS2**: Data, Schema & Scorer — Seeded travel document generator, Pydantic schema, F1 scorer
+- [x] **MS2**: Data, Schema & Scorer — Seeded travel document generator, Pydantic schema, F1 scorer
 - [ ] **MS3**: Benchmark Harness — GuideLLM automation, GPU telemetry, goodput evaluator
 - [ ] **MS4**: Baselines & Serving Experiments — Runs for B1, B2, M1, E2.1, E2.2, E2.5, E2.7
 - [ ] **MS5**: Quantization & Accuracy — W4A16 GPTQ on 4B model, accuracy recovery evaluation

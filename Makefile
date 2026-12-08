@@ -68,8 +68,9 @@ ifndef EXP
 endif
 	uv run python -m bench.run --exp $(EXP)
 
+SEED ?= 42
 data:
-	uv run python -m scripts.generate_data
+	uv run python -m data.generator --seed $(SEED) --out data/generated/ --num-calibration 256 --num-dev 50 --num-test 150
 
 report:
 	uv run python -m analysis.generate_report

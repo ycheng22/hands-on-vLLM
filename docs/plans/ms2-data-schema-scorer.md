@@ -7,7 +7,17 @@
 
 ---
 
-## 1. Goal and Acceptance Checks
+> **As built (2026-12-07)** — deviations from this plan:
+> - **Families = doc_type × layout** (4 × 5 = 20). Splits are assigned by layout: calibration = email + receipt, dev = sms, test = itinerary + voucher. OCR noise and date/time/money formats became per-sample variation in *every* split, so dev and test are equally hard (the plan's `noisy_ocr` / `ambiguous_dates` families would have made test harder by construction).
+> - **Curated fictional vocab instead of Faker**: no dependency, hashes stable across library versions.
+> - **Car rentals reuse `stay`** (pick-up/return dates + city); `other` docs are deliberate negatives with empty labels.
+> - **Normalization lives in the schema** (`TravelDocument` validators); `extraction_json_schema()` marks every key required for structured outputs.
+> - **Output** adds `data.jsonl` per split; all files written with LF so hashes match on Windows and WSL.
+> - **No automated test files** (owner preference). The scorer was verified against hand-computed cases instead (normalization, partial match 18/23, invalid JSON/schema, hallucinated negative 0.5, batch 42/47).
+> - See [data/README.md](../../data/README.md).
+
+---
+
 
 **Goal**: Build a seeded synthetic travel-document generator with template families, a Pydantic JSON schema for extraction output, and a comprehensive scorer (JSON validity, per-field F1, micro F1, exact match) — all with unit tests and fixtures.
 
