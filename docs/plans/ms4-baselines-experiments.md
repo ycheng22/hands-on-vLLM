@@ -7,6 +7,16 @@
 
 ---
 
+> **Scope update (2026-12-07)** — see [implementation-plan.md](../implementation-plan.md#scope-update-2026-12-07).
+> - **Added (core)**: E2.7 speculative decoding (n-gram) on W1 + W2.
+> - **E2.1 extended**: include a deliberate KV-overload run to show preemption (`vllm:num_preemptions_total`).
+> - **Extension**: E2.3 = chunked prefill on (V1 default) vs off + `--max-num-batched-tokens` sweep; E2.4 also records startup/compile time; E2.8 offline `LLM` batch vs online server.
+> - **Optional**: E2.9 multi-LoRA serving. **Removed**: E2.6 CPU offload.
+> - **Acceptance add**: every run experiment has a filled `docs/experiments/<ID>.md`.
+> After **each** experiment run, write `docs/experiments/<ID>.md` from the [template](../experiments/_TEMPLATE.md) and update the [blog outline](../blog/outline.md).
+
+---
+
 ## 1. Goal and Acceptance Checks
 
 **Goal**: Run the naive Transformers baseline (B1), vLLM baseline (B2), memory experiments (M1), and Phase 2 feature-ablation experiments (E2.1, E2.2, E2.5 — Core tier), then generate the first comparison charts from stored results.
@@ -247,9 +257,9 @@ make report
 
 ## 8. Explicitly Out of Scope
 
-- Extension experiments: E2.3 (chunked prefill), E2.4 (CUDA graphs), E2.6 (CPU offload)
+- Extension experiments (E2.3, E2.4, E2.8) unless Core finishes early; optional E2.9
 - Quantized model benchmarks (that's MS5)
-- Cross-hardware comparisons (C1, C2)
+- Cross-hardware comparisons (C1, C3) → MS6 extension
 - The extraction service `/extract` endpoint (that's MS6)
 - Production observability stack (that's MS6)
 - Final polished report (that's MS7)

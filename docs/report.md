@@ -1,88 +1,72 @@
 # TurboServe-8G: Technical Report
 
-> **Author**: Antigravity AI & Engineering Team  
-> **Target Hardware**: NVIDIA GeForce RTX 2060 Super (8 GB GDDR6, Turing Architecture)  
-> **Baseline Models**: Qwen/Qwen3-1.7B (FP16 baseline), Qwen/Qwen3-4B (Target quantized model)  
-> **Status**: In Progress (Milestone MS0 Completed)
+> **Author**: ycheng22
+> **Hardware**: RTX 2060 Super 8 GB (primary) · Kaggle T4 / 2× T4 (quantization, reference, scaling)
+> **Models**: Qwen3-1.7B (FP16) · Qwen3-4B (quantized)
+> **Status**: MS0–MS1 done. All results below are `TBD` until measured; every number will cite a `run_id`.
 
----
+The report follows the [blog series](./blog/outline.md). Each chapter collects its [experiment notes](./experiments/README.md).
 
-## Executive Summary
+**Question:** How much real traffic can one 8 GB consumer GPU serve under production SLOs, and what does each vLLM feature buy?
 
-TurboServe-8G is an engineering investigation into running low-latency, SLO-driven large language model serving on an 8 GB consumer GPU under strict memory and throughput constraints.
-
-Through a rigorous 19-experiment evaluation suite across 5 phases, the project explores the trade-offs between:
-- Memory utilization (`gpu-memory-utilization`, context window, KV cache block size)
-- Engine concurrency and scheduling (`max-num-seqs`, chunked prefill, prefix caching)
-- Quantization accuracy vs. goodput (FP16 baseline vs. W4A16 GPTQ, W8A8 INT8, AWQ)
-- Production serving resilience and automated performance gates
-
----
-
-## 1. System Architecture & Memory Model
-
-```
-+--------------------------------------------------------------+
-|                    NVIDIA RTX 2060 Super                     |
-|                 8,192 MB GDDR6 (PCIe 3.0 x16)                |
-+--------------------------------------------------------------+
-|  Model Weights   |  CUDA Graphs  |     Activation Buffer     |
-|   (e.g. ~3.4 GB  |   (~1-1.5 GB  |         (~500 MB)         |
-|     for 1.7B)    |   if enabled) |                           |
-+------------------+---------------+---------------------------+
-|               Remaining VRAM -> Paged KV Cache               |
-|            (Determines Maximum Concurrent Sequences)         |
-+--------------------------------------------------------------+
+```mermaid
+flowchart LR
+    A["1 · Why vLLM"] --> B["2 · Tuning the engine"] --> C["3 · 4B in 8 GB"] --> D["4 · Benchmark → service"] --> E["5 · Scaling out"]
 ```
 
 ---
 
-## 2. Phase 1: Baselines & Memory Envelope
+## 1. Why vLLM? (B1, B2, M1)
 
-- **B1 (Naive Transformers)**: Unbatched Hugging Face baseline server.
-- **B2 (vLLM Defaults)**: Default PagedAttention engine throughput and latency.
-- **M1 (KV Memory Sweep)**: Matrix of `gpu-memory-utilization` × `max-model-len`.
+```mermaid
+flowchart LR
+    subgraph VRAM["RTX 2060 Super · 8 GB"]
+        W["Weights<br/>3.22 GB (1.7B FP16)"]
+        G["CUDA graphs /<br/>activations"]
+        K["Paged KV cache<br/>2.81 GB · 1,641 blocks"]
+        R["Reserved<br/>(1 − gpu-mem-util)"]
+    end
+```
 
-*(Results to be populated in MS4)*
+*Startup numbers from MS1 smoke run (`results/m1_startup_1_7b.json`, gpu-memory-utilization 0.80).*
 
----
+- Naive vs vLLM throughput: `TBD`
+- KV capacity vs `gpu-memory-utilization` × `max-model-len`: `TBD`
 
-## 3. Phase 2: Serving Feature Ablations
+## 2. Tuning the Engine (E2.1–E2.5, E2.7–E2.9)
 
-- **E2.1**: Concurrency limit (`max-num-seqs`) sweep.
-- **E2.2**: Automatic Prefix Caching (APC) effectiveness.
-- **E2.3**: Chunked prefill on mixed conversational/long-context traffic.
-- **E2.4**: CUDA graphs latency vs. VRAM overhead.
-- **E2.5**: JSON schema structured output latency overhead and validity.
-- **E2.6**: CPU offload bandwidth bottleneck analysis.
+| Setting | Gain | Cost | Note |
+|---------|------|------|------|
+| `max-num-seqs` + overload (E2.1) | TBD | TBD | preemption |
+| Prefix caching (E2.2) | TBD | TBD | |
+| Chunked prefill / batched tokens (E2.3) | TBD | TBD | V1 default on |
+| CUDA graphs vs eager (E2.4) | TBD | TBD | incl. startup time |
+| Structured outputs (E2.5) | TBD | TBD | |
+| Speculative decoding, n-gram (E2.7) | TBD | TBD | |
+| Offline batch vs server (E2.8) | TBD | TBD | |
+| Multi-LoRA (E2.9, optional) | TBD | TBD | |
 
-*(Results to be populated in MS4)*
+## 3. Fitting 4B into 8 GB (Q0–Q3, S1)
 
----
+| Variant | Weight memory | KV capacity | Field F1 | Recovery vs Q0 |
+|---------|---------------|-------------|----------|----------------|
+| Q0 FP16 (Kaggle T4) | TBD | — | TBD | 100% |
+| Q1 W4A16 GPTQ | TBD | TBD | TBD | TBD (target ≥ 95%) |
+| Q2 W8A8 INT8 | TBD | TBD | TBD | TBD |
 
-## 4. Phase 3: Quantization & Accuracy Preservation
+## 4. From Benchmark to Service (L1, G1, `/extract`)
 
-- **Q0**: Reference FP16/BF16 score on Cloud GPU.
-- **Q1**: W4A16 GPTQ serving on 2060 Super with recovery target ≥ 95%.
-- **Q2**: W8A8 INT8 (SmoothQuant + GPTQ) comparison.
-- **Q3 & Q4**: AWQ algorithm and RTN naive baseline.
+- Max sustainable rate at SLO: `TBD`
+- Service architecture, Grafana dashboard, CI gate: `TBD`
 
-*(Results to be populated in MS5)*
+## 5. Scaling Out (C1, C3)
 
----
+| Setup | Max rate at SLO | Notes |
+|-------|-----------------|-------|
+| 2060 Super 8 GB | TBD | |
+| Kaggle T4 16 GB | TBD | |
+| Kaggle 2× T4, TP=2 | TBD | |
 
-## 5. Phase 4: Production Capacity & Cost Analysis
+## 6. Lessons & Limitations
 
-- **L1**: Maximum sustainable goodput under strict SLOs on RTX 2060 Super.
-- **C1 & C2**: Cloud hardware cost comparisons (T4 16GB, L4/H100 FP8).
-
-*(Results to be populated in MS6)*
-
----
-
-## 6. Phase 5: Production Service & CI Performance Gate
-
-- Real-time `/extract` endpoint with Prometheus metrics and Grafana dashboards.
-- **G1**: Automated regression gate preventing latency or accuracy regressions.
-
-*(Results to be populated in MS6)*
+`TBD`

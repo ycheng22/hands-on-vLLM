@@ -1,5 +1,5 @@
 version: "1.0"
-description: "TurboServe-8G Experiment Registry (19 experiments across 5 phases)"
+description: "TurboServe-8G Experiment Registry (20 experiments, mapped to 5 blog posts)"
 
 experiments:
   - id: "B1"
@@ -14,6 +14,7 @@ experiments:
     load_profile: "synchronous + concurrent 1-16"
     primary_metrics: ["ttft", "itl", "output_tokens_per_s"]
     slo_version: "v1"
+    blog_post: 1
 
   - id: "B2"
     tier: "core"
@@ -27,6 +28,7 @@ experiments:
     load_profile: "synchronous + concurrent 1-16"
     primary_metrics: ["ttft", "itl", "output_tokens_per_s", "kv_capacity"]
     slo_version: "v1"
+    blog_post: 1
 
   - id: "M1"
     tier: "core"
@@ -40,19 +42,21 @@ experiments:
     load_profile: "startup + synchronous"
     primary_metrics: ["kv_capacity", "reported_max_concurrency", "peak_vram", "startup_success"]
     slo_version: "v1"
+    blog_post: 1
 
   - id: "E2.1"
     tier: "core"
     phase: 2
-    description: "max-num-seqs concurrency sweep (4, 8, 16, 32)"
+    description: "max-num-seqs sweep (4, 8, 16, 32) incl. deliberate KV overload to show preemption"
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
     config: "configs/serve/e2_1_max_num_seqs.yaml"
     workload: "W1"
     load_profile: "concurrent sweep"
-    primary_metrics: ["output_tokens_per_s", "p95_ttft", "preemptions"]
+    primary_metrics: ["output_tokens_per_s", "p95_ttft", "preemptions", "kv_cache_usage"]
     slo_version: "v1"
+    blog_post: 2
 
   - id: "E2.2"
     tier: "core"
@@ -66,11 +70,12 @@ experiments:
     load_profile: "constant rate"
     primary_metrics: ["p95_ttft", "request_throughput", "prefix_cache_hit_rate"]
     slo_version: "v1"
+    blog_post: 2
 
   - id: "E2.3"
     tier: "extension"
     phase: 2
-    description: "Chunked prefill impact on mixed interactive and batch traffic"
+    description: "Chunked prefill (V1 default on) vs off, plus max-num-batched-tokens sweep on mixed traffic"
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
@@ -79,11 +84,12 @@ experiments:
     load_profile: "Poisson"
     primary_metrics: ["p99_itl", "p95_ttft"]
     slo_version: "v1"
+    blog_post: 2
 
   - id: "E2.4"
     tier: "extension"
     phase: 2
-    description: "CUDA graphs vs enforce-eager mode ablation"
+    description: "CUDA graphs + torch.compile vs enforce-eager: latency, VRAM, startup time"
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
@@ -92,6 +98,7 @@ experiments:
     load_profile: "synchronous + concurrent 4"
     primary_metrics: ["itl", "peak_vram", "cold_start_time"]
     slo_version: "v1"
+    blog_post: 2
 
   - id: "E2.5"
     tier: "core"
@@ -105,32 +112,63 @@ experiments:
     load_profile: "concurrent 4"
     primary_metrics: ["json_validity", "field_f1", "e2e_latency"]
     slo_version: "v1"
+    blog_post: 2
 
-  - id: "E2.6"
-    tier: "optional"
+  - id: "E2.7"
+    tier: "core"
     phase: 2
-    description: "CPU offloading memory and PCIe bandwidth impact"
+    description: "Speculative decoding (n-gram prompt lookup) vs off on chat and extraction"
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_6_cpu_offload.yaml"
-    workload: "W1"
-    load_profile: "synchronous"
-    primary_metrics: ["itl", "output_tokens_per_s"]
+    config: "configs/serve/e2_7_spec_decode.yaml"
+    workload: "W1, W2"
+    load_profile: "synchronous + concurrent 1-8"
+    primary_metrics: ["itl", "e2e_latency", "acceptance_rate", "output_tokens_per_s"]
     slo_version: "v1"
+    blog_post: 2
+
+  - id: "E2.8"
+    tier: "extension"
+    phase: 2
+    description: "Offline batch inference (LLM class) vs online server for batch extraction"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_8_offline_batch.yaml"
+    workload: "W2"
+    load_profile: "offline batch vs max-concurrency online"
+    primary_metrics: ["docs_per_s", "output_tokens_per_s", "total_wall_time"]
+    slo_version: "v1"
+    blog_post: 2
+
+  - id: "E2.9"
+    tier: "optional"
+    phase: 2
+    description: "Multi-LoRA serving: N adapters on one base model vs single model"
+    hardware: "2060_super"
+    model: "Qwen/Qwen3-1.7B"
+    precision: "fp16"
+    config: "configs/serve/e2_9_multi_lora.yaml"
+    workload: "W1"
+    load_profile: "concurrent 4, mixed adapters"
+    primary_metrics: ["ttft", "itl", "kv_capacity"]
+    slo_version: "v1"
+    blog_post: 2
 
   - id: "Q0"
     tier: "core"
     phase: 3
-    description: "Unquantized Qwen3-4B BF16/FP16 baseline on cloud GPU"
-    hardware: "cloud_gpu"
+    description: "Unquantized Qwen3-4B FP16 accuracy reference on Kaggle T4 (no native BF16)"
+    hardware: "kaggle_t4"
     model: "Qwen/Qwen3-4B"
-    precision: "bf16"
+    precision: "fp16"
     config: "configs/serve/q0_reference.yaml"
     workload: "A1, A2"
     load_profile: "offline eval"
     primary_metrics: ["task_score", "field_f1", "json_validity"]
     slo_version: "v1"
+    blog_post: 3
 
   - id: "Q1"
     tier: "core"
@@ -144,6 +182,7 @@ experiments:
     load_profile: "offline eval + concurrency sweep"
     primary_metrics: ["recovery", "goodput", "kv_capacity", "weight_memory"]
     slo_version: "v1"
+    blog_post: 3
 
   - id: "Q2"
     tier: "extension"
@@ -157,6 +196,7 @@ experiments:
     load_profile: "offline eval + concurrency sweep"
     primary_metrics: ["recovery", "goodput", "kv_capacity", "weight_memory"]
     slo_version: "v1"
+    blog_post: 3
 
   - id: "Q3"
     tier: "optional"
@@ -170,19 +210,7 @@ experiments:
     load_profile: "offline eval"
     primary_metrics: ["recovery", "quantization_time"]
     slo_version: "v1"
-
-  - id: "Q4"
-    tier: "optional"
-    phase: 3
-    description: "Qwen3-4B W4A16 RTN naive rounding control"
-    hardware: "2060_super"
-    model: "Qwen/Qwen3-4B"
-    precision: "w4a16_rtn"
-    config: "configs/serve/q4_w4a16_rtn.yaml"
-    workload: "A1, A2"
-    load_profile: "offline eval"
-    primary_metrics: ["recovery"]
-    slo_version: "v1"
+    blog_post: 3
 
   - id: "L1"
     tier: "core"
@@ -196,32 +224,35 @@ experiments:
     load_profile: "sweep + Poisson"
     primary_metrics: ["goodput", "max_sustainable_rate_at_slo", "knee_point"]
     slo_version: "v1"
+    blog_post: 4
 
   - id: "C1"
     tier: "extension"
     phase: 4
-    description: "Cross-hardware comparison on Colab T4 (16GB Turing)"
-    hardware: "t4_16gb"
+    description: "Cross-hardware: same workloads on Kaggle T4 16GB vs 2060 Super 8GB"
+    hardware: "kaggle_t4"
     model: "Qwen/Qwen3-4B"
     precision: "fp16, w4a16, w8a8"
     config: "configs/serve/c1_t4_comparison.yaml"
     workload: "W1, W2"
     load_profile: "sweep"
-    primary_metrics: ["max_rate_at_slo", "cost_per_1m_tokens"]
+    primary_metrics: ["max_rate_at_slo", "kv_capacity"]
     slo_version: "v1"
+    blog_post: 5
 
-  - id: "C2"
-    tier: "optional"
+  - id: "C3"
+    tier: "extension"
     phase: 4
-    description: "Cross-generation hardware comparison on Ada/Hopper (L4/H100) with FP8"
-    hardware: "l4_or_h100"
+    description: "Tensor parallelism: Qwen3-4B FP16 on Kaggle 2x T4 (TP=2) vs 1x T4"
+    hardware: "kaggle_2xt4"
     model: "Qwen/Qwen3-4B"
-    precision: "bf16, w4a16, fp8"
-    config: "configs/serve/c2_ada_hopper.yaml"
-    workload: "W1, W2"
+    precision: "fp16"
+    config: "configs/serve/c3_tp2_kaggle.yaml"
+    workload: "W1"
     load_profile: "sweep"
-    primary_metrics: ["max_rate_at_slo", "cost_per_1m_tokens", "recovery"]
+    primary_metrics: ["max_rate_at_slo", "itl", "kv_capacity"]
     slo_version: "v1"
+    blog_post: 5
 
   - id: "S1"
     tier: "optional"
@@ -235,6 +266,7 @@ experiments:
     load_profile: "concurrent 1-4"
     primary_metrics: ["ttft", "itl", "field_f1"]
     slo_version: "v1"
+    blog_post: 3
 
   - id: "G1"
     tier: "core"
@@ -248,3 +280,4 @@ experiments:
     load_profile: "constant rate 2-min + 50 A1 samples"
     primary_metrics: ["p95_ttft", "field_f1"]
     slo_version: "v1"
+    blog_post: 4

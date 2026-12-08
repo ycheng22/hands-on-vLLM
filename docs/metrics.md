@@ -1,38 +1,42 @@
 # Metrics Definitions & Mapping Matrix
 
-> **Status**: Stub — defines terminology and mapping between conceptual metrics, vLLM Prometheus metrics, GuideLLM outputs, and SLO evaluation criteria.
+> **Status**: Metric names verified against vLLM 0.32.0 (V1 engine) source, 2026-12-07.
+> Prometheus counters are exported with a `_total` suffix; histograms with `_bucket` / `_sum` / `_count`.
 
 ---
 
-## 1. Core Latency & Throughput Metrics
+## 1. Latency & Throughput
 
-| Conceptual Metric | Symbol / Unit | vLLM Prometheus Metric | GuideLLM Field | Definition & Target SLO |
-|-------------------|---------------|------------------------|----------------|--------------------------|
-| **Time to First Token** | TTFT (ms) | `vllm:time_to_first_token_seconds` | `ttft_ms` | Latency from prompt ingestion to first token emitted. Chat SLO p95 ≤ 500 ms; Extraction SLO p95 ≤ 2000 ms. |
-| **Inter-Token Latency** | ITL (ms) | `vllm:time_per_output_token_seconds` | `itl_ms` | Time between consecutive output tokens during generation. Chat SLO p95 ≤ 60 ms. |
-| **End-to-End Latency** | E2E (s) | `vllm:request_latency_seconds` | `latency_s` | Total round-trip time for request completion. Chat SLO p95 ≤ 16 s; Extraction SLO p95 ≤ 8 s. |
-| **Request Throughput** | Req/s | `rate(vllm:request_success_total[1m])` | `requests_per_second` | Total successful requests serviced per second. |
-| **Output Token Throughput** | Tok/s | `rate(vllm:prompt_tokens_total[1m])` | `output_tokens_per_second` | Generation rate across all concurrent streams. |
-| **Goodput** | Req/s | Computed from request logs | `goodput_at_slo` | Requests per second that satisfy **all** applicable SLO thresholds (TTFT, ITL, E2E, Error Rate). |
+| Metric | Unit | vLLM Prometheus metric | GuideLLM field | SLO |
+|--------|------|------------------------|----------------|-----|
+| **TTFT** | ms | `vllm:time_to_first_token_seconds` (histogram) | `ttft_ms` | Chat p95 ≤ 500 ms · Extraction p95 ≤ 2000 ms |
+| **ITL** | ms | `vllm:inter_token_latency_seconds` (histogram) | `itl_ms` | Chat p95 ≤ 60 ms |
+| **E2E latency** | s | `vllm:e2e_request_latency_seconds` (histogram) | `latency_s` | Chat p95 ≤ 16 s · Extraction p95 ≤ 8 s |
+| **Queue time** | s | `vllm:request_queue_time_seconds` (histogram) | — | Diagnostic |
+| **Request throughput** | req/s | `rate(vllm:request_success_total[1m])` | `requests_per_second` | — |
+| **Output token throughput** | tok/s | `rate(vllm:generation_tokens_total[1m])` | `output_tokens_per_second` | — |
+| **Prompt token throughput** | tok/s | `rate(vllm:prompt_tokens_total[1m])` | — | — |
+| **Goodput** | req/s | Computed from per-request logs | `goodput_at_slo` | Requests meeting **all** SLOs |
 
----
+## 2. Engine, Memory & GPU
 
-## 2. Resource & GPU Metrics
+| Metric | Unit | Source | Target (8 GB) |
+|--------|------|--------|---------------|
+| **Peak VRAM** | MiB | `nvidia-smi` | ≤ 8,192 MiB hard ceiling |
+| **KV cache usage** | 0–1 | `vllm:kv_cache_usage_perc` (gauge) | < 0.95 at sustainable load |
+| **KV capacity** | blocks / tokens | Startup log (`scripts/parse_startup_log.py`) | Recorded per config |
+| **Running / waiting requests** | count | `vllm:num_requests_running`, `vllm:num_requests_waiting` | Waiting ≈ 0 below the knee |
+| **Preemptions** | count | `vllm:num_preemptions_total` | 0 at sustainable load |
+| **Prefix cache hit rate** | % | `rate(vllm:prefix_cache_hits_total)` / `rate(vllm:prefix_cache_queries_total)` | Measured (E2.2) |
+| **Spec-decode acceptance** | % | `vllm:spec_decode_num_accepted_tokens_total` / `vllm:spec_decode_num_draft_tokens_total` | Measured (E2.7) |
+| **Mean accepted length** | tokens | accepted tokens / `vllm:spec_decode_num_drafts_total` + 1 | Measured (E2.7) |
 
-| Metric | Symbol / Unit | Exporter Source | Target Constraint (8GB) |
-|--------|---------------|-----------------|--------------------------|
-| **Peak VRAM Usage** | MB / % | `nvidia-smi` / DCGM / cAdvisor | Maximum 8,192 MB (hard ceiling) |
-| **KV Cache Allocation** | Blocks / MB | `vllm:gpu_cache_usage_factor` | Target ≥ 500 blocks for concurrency ≥ 8 |
-| **Preemption Count** | Count | `vllm:num_preemptions_total` | Must remain 0 under sustainable load |
-| **Prefix Cache Hit Rate**| % | `vllm:prefix_cache_hit_rate` | Measured across shared system prompt reuse |
+## 3. Extraction Accuracy (Workload A1)
 
----
-
-## 3. Extraction Accuracy Metrics (Workload A1)
-
-| Metric | Symbol / Range | Calculation Method | Acceptance Gate |
-|--------|----------------|--------------------|-----------------|
-| **JSON Validity Rate** | % [0-100] | Valid JSON outputs / Total requests | ≥ 98% (Phase 2 & 5) |
-| **Field F1 Score** | F1 [0.0-1.0] | Precision & Recall per field against gold labels | ≥ 0.90 baseline |
-| **Micro F1 Score** | F1 [0.0-1.0] | Global F1 across all extracted slots | Gate: regression ≤ 2 pts |
-| **Exact Match Rate** | % [0-100] | Fraction of documents where all fields match gold | Diagnostic metric |
+| Metric | Range | Calculation | Gate |
+|--------|-------|-------------|------|
+| **JSON validity** | % | Valid JSON / total | ≥ 98% |
+| **Field F1** | 0–1 | Per-field precision/recall vs gold | ≥ 0.90 baseline |
+| **Micro F1** | 0–1 | F1 over all slots | Regression ≤ 2 pts (G1) |
+| **Exact match** | % | Docs with all fields correct | Diagnostic |
+| **Recovery** | % | Quantized score / FP16 reference (Q0) | ≥ 95% |

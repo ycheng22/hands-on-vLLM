@@ -11,61 +11,19 @@ from configs.registry import (
     load_registry,
 )
 
-EXPECTED_EXPERIMENT_IDS = {
-    "B1",
-    "B2",
-    "M1",
-    "E2.1",
-    "E2.2",
-    "E2.3",
-    "E2.4",
-    "E2.5",
-    "E2.6",
-    "Q0",
-    "Q1",
-    "Q2",
-    "Q3",
-    "Q4",
-    "L1",
-    "C1",
-    "C2",
-    "S1",
-    "G1",
-}
+EXPECTED_CORE_IDS = {"B1", "B2", "M1", "E2.1", "E2.2", "E2.5", "E2.7", "Q0", "Q1", "L1", "G1"}
 
-EXPECTED_CORE_IDS = {
-    "B1",
-    "B2",
-    "M1",
-    "E2.1",
-    "E2.2",
-    "E2.5",
-    "Q0",
-    "Q1",
-    "L1",
-    "G1",
-}
+EXPECTED_EXTENSION_IDS = {"E2.3", "E2.4", "E2.8", "Q2", "C1", "C3"}
 
-EXPECTED_EXTENSION_IDS = {
-    "E2.3",
-    "E2.4",
-    "Q2",
-    "C1",
-}
+EXPECTED_OPTIONAL_IDS = {"E2.9", "Q3", "S1"}
 
-EXPECTED_OPTIONAL_IDS = {
-    "E2.6",
-    "Q3",
-    "Q4",
-    "C2",
-    "S1",
-}
+EXPECTED_EXPERIMENT_IDS = EXPECTED_CORE_IDS | EXPECTED_EXTENSION_IDS | EXPECTED_OPTIONAL_IDS
 
 
-def test_all_19_ids_loaded() -> None:
-    """Test that all 19 Section 6.4 experiment IDs are loaded."""
+def test_all_ids_loaded() -> None:
+    """Test that all 20 registry experiment IDs are loaded."""
     registry = load_registry()
-    assert len(registry) == 19
+    assert len(registry) == 20
     assert set(registry.keys()) == EXPECTED_EXPERIMENT_IDS
 
 
@@ -190,3 +148,4 @@ def test_experiment_fields_populated() -> None:
         assert exp.load_profile
         assert len(exp.primary_metrics) > 0
         assert exp.slo_version == "v1"
+        assert exp.blog_post in {1, 2, 3, 4, 5}

@@ -14,14 +14,16 @@ This matrix tracks the compatibility, syntax, and behavior of vLLM command-line 
 | `--max-model-len` | Memory / Context | `2048 / 4096 / 8192` | **Yes** | 4096 is baseline; 8192 limits KV cache concurrency on 8GB | 2026-10-28 |
 | `--max-num-seqs` | Concurrency | `4 / 8 / 16 / 32` | **Yes** | Concurrency limit to prevent preemptions under burst traffic | 2026-10-28 |
 | `--enable-prefix-caching` | Cache | `true / false` | **Yes** | Slight hash table memory overhead; high speedup for shared prefixes | 2026-10-28 |
-| `--enable-chunked-prefill` | Scheduling | `true / false` | **Yes** | Mitigates chat ITL degradation under concurrent long-context prefill | 2026-10-28 |
+| `--enable-chunked-prefill` | Scheduling | `true / false` | **Yes** | **Default on in V1.** `--no-enable-chunked-prefill` requires `max-num-batched-tokens ≥ max-model-len` | 2026-12-07 |
 | `--max-num-batched-tokens` | Scheduling | `512 / 1024 / 2048` | **Yes** | Tuning knob alongside chunked prefill for batch scheduling | 2026-10-28 |
 | `--enforce-eager` | CUDA Graphs | `true / false` | **Yes** | Eager mode frees ~1-1.5 GB VRAM for KV cache at cost of latency | 2026-10-28 |
 | `--cpu-offload-gb` | Offload | `0 / 2 / 4` | **Yes** | PCIe 3.0 x16 bandwidth bottleneck severely limits offload throughput | 2026-10-28 |
 | `--kv-cache-dtype` | KV Cache | `auto / fp8` | **Yes** | FP8 KV cache requires compatible GPU; Turing CC 7.5 uses auto/fp16 | 2026-10-28 |
 | `--dtype` | Model Precision | `half / float16 / auto` | **Yes** | FP16 is native precision for Turing tensor cores; BF16 is emulated | 2026-10-28 |
 | `--quantization` | Quantization | `awq / gptq / compressed-tensors` | **Yes** | W4A16 GPTQ and AWQ supported natively on Turing architecture | 2026-10-28 |
-| `--tensor-parallel-size` | Distributed | `1` | **Yes** | Single consumer GPU; must remain 1 | 2026-10-28 |
+| `--tensor-parallel-size` | Distributed | `1` (local) / `2` (Kaggle 2× T4, C3) | **Yes** | Single GPU locally; TP=2 only on Kaggle | 2026-12-07 |
+| `--speculative-config` | Spec decode | `{"method": "ngram", ...}` | **Yes** (arg present) | Run-time behavior on Turing still to verify in E2.7 | 2026-12-07 |
+| `--enable-lora` | LoRA | `true` | **Yes** (arg present) | Adapter memory comes out of the KV budget; verify in E2.9 | 2026-12-07 |
 
 ---
 

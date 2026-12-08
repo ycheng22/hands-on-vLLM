@@ -34,6 +34,9 @@ class Experiment(BaseModel):
     )
     primary_metrics: list[str] = Field(..., description="Key metrics tracked for this experiment")
     slo_version: str = Field(default="v1", description="SLO criteria version")
+    blog_post: int | None = Field(
+        default=None, ge=1, le=5, description="Blog post (1-5) whose story this result feeds"
+    )
 
 
 def load_registry(

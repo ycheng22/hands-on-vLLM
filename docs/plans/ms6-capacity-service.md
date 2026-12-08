@@ -7,6 +7,14 @@
 
 ---
 
+> **Scope update (2026-12-07)** — see [implementation-plan.md](../implementation-plan.md#scope-update-2026-12-07).
+> - **Extension added here**: C1 (same workloads on Kaggle T4 16 GB) and C3 (Qwen3-4B FP16, TP=2 on Kaggle 2× T4). Notebook only; no service stack on Kaggle.
+> - **Removed**: C2 (needs paid GPUs).
+> - **Metric names**: use the V1 names in [metrics.md](../metrics.md) for Prometheus and Grafana.
+> After **each** experiment run, write `docs/experiments/<ID>.md` from the [template](../experiments/_TEMPLATE.md) and update the [blog outline](../blog/outline.md).
+
+---
+
 ## 1. Goal and Acceptance Checks
 
 **Goal**: Run L1 capacity sweeps to find the headline "max sustainable rate at SLO" number, build the `/extract` FastAPI service with a simple UI, set up the Prometheus + Grafana observability stack via docker-compose, and implement the `make perf-check` regression gate (G1).
@@ -336,7 +344,7 @@ make perf-check
 
 ## 8. Explicitly Out of Scope
 
-- Cross-hardware comparisons (C1, C2)
+- C1 / C3 unless Core finishes early
 - Multi-GPU or Kubernetes deployment (document only)
 - OCR or image input for `/extract`
 - Production TLS/HTTPS (document as future work)

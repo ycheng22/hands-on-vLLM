@@ -1,0 +1,64 @@
+# Blog Series Outline
+
+**Series:** *One 8 GB GPU, Real Traffic: Learning vLLM End to End*
+**Thread:** How much real traffic can one RTX 2060 Super serve, and what does each vLLM feature buy you?
+
+Each post answers one question, shows one headline chart, and ends with the question the next post answers.
+Numbers come only from [experiment notes](../experiments/README.md). Until then they stay `TBD`.
+
+```mermaid
+flowchart LR
+    P1["1 · Why vLLM?<br/>B1 B2 M1"] -->|"memory is the limit"| P2["2 · Tuning the engine<br/>E2.x"]
+    P2 -->|"1.7B is tuned; can we fit a bigger model?"| P3["3 · 4B in 8 GB<br/>Q0–Q3 S1"]
+    P3 -->|"best model chosen; how much load holds the SLO?"| P4["4 · Benchmark → service<br/>L1 G1 /extract"]
+    P4 -->|"what would more hardware buy?"| P5["5 · Scaling out<br/>C1 C3"]
+```
+
+---
+
+## Post 1 — Why vLLM? Naive serving wastes your GPU
+- **Question:** Why is `model.generate()` behind an HTTP server not enough?
+- **Experiments:** B1 (naive Transformers), B2 (vLLM defaults), M1 (KV memory sweep)
+- **Concepts:** KV cache math, PagedAttention blocks, continuous batching, `gpu-memory-utilization`
+- **Headline chart:** throughput vs concurrency, naive vs vLLM — `TBD×`
+- **Diagrams:** VRAM budget (weights / CUDA graphs / KV blocks); continuous vs static batching timeline
+- **Bridge:** The KV cache sets the limit. Which engine settings move it?
+
+## Post 2 — Tuning the engine: every setting is a trade-off
+- **Question:** Which vLLM settings matter on a small GPU, and what does each one cost?
+- **Experiments:** E2.1 concurrency + preemption · E2.2 prefix caching · E2.3 chunked prefill · E2.4 CUDA graphs vs eager · E2.5 structured outputs · E2.7 speculative decoding · E2.8 offline batch · E2.9 multi-LoRA (optional)
+- **Concepts:** scheduler step, preemption/recompute, prefix hashing, prefill vs decode, draft/verify
+- **Headline chart:** "trade-off card" — one row per setting, showing the gain and its cost
+- **Diagrams:** scheduler step with chunked prefill; preemption sequence; n-gram draft/verify loop
+- **Bridge:** 1.7B is tuned. A 4B model is smarter but doesn't fit in FP16.
+
+## Post 3 — Fitting a 4B model into 8 GB
+- **Question:** Can quantization fit Qwen3-4B into 8 GB and keep ≥95% of its accuracy?
+- **Experiments:** Q0 (FP16 reference, Kaggle T4) · Q1 W4A16 GPTQ · Q2 W8A8 INT8 · Q3 AWQ (optional) · S1 7B stretch (optional)
+- **Concepts:** weight-only vs weight+activation quant, calibration data, Marlin kernels on Turing
+- **Headline chart:** accuracy recovery vs weight memory vs KV capacity
+- **Diagrams:** quant pipeline (Kaggle → HF Hub → local vLLM); VRAM budget before/after
+- **Bridge:** We have the best model. How much load can it take before breaking the SLO?
+
+## Post 4 — From benchmark to service
+- **Question:** What is the maximum sustainable request rate at the SLO, and how do we keep it from regressing?
+- **Experiments:** L1 (capacity envelope, goodput knee) · G1 (CI regression gate) · `/extract` service
+- **Concepts:** goodput vs throughput, the saturation knee, Prometheus metrics, perf gates
+- **Headline chart:** goodput vs offered load, with the knee marked
+- **Diagrams:** service architecture (app → vLLM → Prometheus → Grafana); CI gate flow
+- **Bridge:** That's the ceiling for one 8 GB card. What would more hardware buy?
+
+## Post 5 — Scaling out: what more hardware buys
+- **Question:** How do 16 GB and two GPUs change the picture?
+- **Experiments:** C1 (2060 Super 8 GB vs Kaggle T4 16 GB) · C3 (tensor parallel TP=2 on 2× T4)
+- **Concepts:** memory- vs compute-bound decode, tensor-parallel sharding, all-reduce cost over PCIe
+- **Headline chart:** max rate at SLO across the 3 setups
+- **Diagrams:** TP=2 layer sharding + all-reduce
+- **Closing:** Lessons that transfer to any GPU; link to the reproducible Kaggle notebook.
+
+---
+
+## Diagram conventions
+- **Mermaid** in all notes and drafts: renders on GitHub and diffs cleanly.
+- **archify** for final blog visuals: request lifecycle, VRAM budget, service architecture, as explorable HTML/SVG.
+- One idea per diagram. Label edges with what flows (tokens, blocks, requests).

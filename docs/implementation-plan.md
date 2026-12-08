@@ -38,9 +38,9 @@ graph LR
 
 | Tier | Includes | Rule |
 |------|----------|------|
-| **Core** (must ship; ~48–60 h) | B1, B2, M1, E2.1, E2.2, E2.5, Q0, Q1, L1, G1; `/extract` endpoint; Prometheus + Grafana; README, report, demo | Project is "done" when Core is done |
-| **Extension** | Q2, E2.3, E2.4, C1, blog post, HF model card | Start only if MS0–MS5 complete by end of week 4 |
-| **Optional** | E2.6, Q3, Q4, C2, S1, Section 10 items | Never blocks a release |
+| **Core** (must ship; ~50–62 h) | B1, B2, M1, E2.1 (+preemption), E2.2, E2.5, E2.7, Q0, Q1, L1, G1; `/extract` endpoint; Prometheus + Grafana; per-experiment notes; 5-post blog series | Project is "done" when Core is done |
+| **Extension** | E2.3, E2.4, E2.8, Q2, C1, C3, HF model card, Kaggle repro notebook | Start only if MS0–MS5 complete by end of week 4 |
+| **Optional** | E2.9, Q3, S1, Section 10 items | Never blocks a release |
 
 ## Fixed Decisions
 
@@ -48,7 +48,8 @@ graph LR
 |----------|---------|
 | Host environment | Windows + WSL2 (Ubuntu 24.04 LTS) |
 | Python tooling | Python 3.12, uv, ruff + pytest |
-| Environments | `serve` (vLLM, FastAPI), `bench` (GuideLLM, lm-eval, analysis), `quant` (LLM Compressor, Colab only) |
+| Environments | `serve` (vLLM, FastAPI), `bench` (GuideLLM, lm-eval, analysis), `quant` (LLM Compressor, Kaggle only) |
+| Hardware split | Local RTX 2060 Super for every `2060_super` experiment; Kaggle T4 for quantization, Q0, C1; Kaggle 2× T4 for C3 |
 | Models | Qwen/Qwen3-1.7B (baseline), Qwen/Qwen3-4B (target); pin HF revision hash |
 | Serving defaults | `--dtype half`, `--max-model-len 4096`, `--gpu-memory-utilization 0.85`, thinking disabled, temperature 0 |
 | Ports | vLLM 8000 · Transformers baseline 8001 · App 8080 · Prometheus 9090 · Grafana 3000 |
@@ -92,8 +93,8 @@ graph LR
 
 | Milestone | Plan Approved | Implemented | Acceptance Passed | Notes / run_ids |
 |-----------|:---:|:---:|:---:|-----------------|
-| MS0 Repo scaffold | ☐ | ☐ | ☐ | |
-| MS1 Environment and smoke serving | ☐ | ☐ | ☐ | |
+| MS0 Repo scaffold | ☑ | ☑ | ☑ | |
+| MS1 Environment and smoke serving | ☑ | ☑ | ☑ | Gate 2 used Qwen1.5-4B-Chat-AWQ as a stand-in; Qwen3-4B W4A16 is validated in MS5 |
 | MS2 Data, schema, and scorer | ☐ | ☐ | ☐ | |
 | MS3 Benchmark harness | ☐ | ☐ | ☐ | |
 | MS4 Baselines and serving experiments | ☐ | ☐ | ☐ | |
@@ -109,3 +110,25 @@ graph LR
 4. **Ask first**: before GPU jobs >15 min, cloud spend, deleting results, or upgrading pinned versions
 5. **Script conventions**: every script is idempotent, accepts `--seed` and `--out`, has `--smoke` mode (<2 min)
 6. **Hygiene**: no secrets in git (`.env` + `.env.example`); no real personal booking data
+7. **Document every experiment**: after each run, fill `docs/experiments/<ID>.md` from the [template](./experiments/_TEMPLATE.md) (concise, Mermaid diagram, `run_id` citations) and update the [blog outline](./blog/outline.md)
+
+## Scope Update (2026-12-07)
+
+Review goal: make the project tell one clear story for a 5-post blog series ([outline](./blog/outline.md)) that covers the most valuable hands-on vLLM skills.
+
+| Change | Why |
+|--------|-----|
+| **+ E2.7** speculative decoding (n-gram), Core | Headline vLLM feature; extraction copies text from the input, which suits n-gram drafting |
+| **+ E2.8** offline `LLM` batch vs online server, Extension | Covers the other half of how vLLM is used |
+| **+ E2.9** multi-LoRA serving, Optional | Common production feature |
+| **+ C3** tensor parallel TP=2 on Kaggle 2× T4, Extension | Only way to get multi-GPU experience for free |
+| **E2.1** now includes deliberate KV overload | Makes preemption visible, not just a metric |
+| **E2.3** reframed | Chunked prefill is on by default in V1; compare on vs off + `--max-num-batched-tokens` sweep |
+| **E2.4** also records startup/compile time | V1 captures CUDA graphs via torch.compile, so the cost includes startup time |
+| **Q0 → FP16 on Kaggle T4**; quantization on Kaggle | Free; T4 lacks native BF16 |
+| **C1 → Kaggle T4** | Free substitute for Colab T4 |
+| **− E2.6, Q4, C2** | Low story value (E2.6, Q4) or paid GPUs (C2) |
+| **Per-experiment notes** in `docs/experiments/` | Build blog material while running, not at the end |
+| **Metric names** fixed to vLLM 0.32 V1 ([metrics.md](./metrics.md)) | Old names were from the V0 engine |
+
+Local GPU stays the primary platform: the 8 GB constraint is the story. Consistency comes from fixed hardware per experiment, pinned versions, and run manifests, not from using one machine for everything.

@@ -7,6 +7,16 @@
 
 ---
 
+> **Scope update (2026-12-07)** — see [implementation-plan.md](../implementation-plan.md#scope-update-2026-12-07).
+> - **Cloud platform**: Kaggle (T4 16 GB, free) replaces Kaggle for quantization and Q0.
+> - **Q0 precision**: FP16, not BF16 (T4 has no native BF16; matches local `--dtype half`).
+> - **Before planning on Kaggle**: 5-min check that the pinned vLLM/torch versions install on Kaggle's driver.
+> - **Removed**: Q4 RTN control. Q3 AWQ stays optional; S1 7B stretch feeds Post 3.
+> - **Artifact path**: push quantized checkpoints to HF Hub (Kaggle `/kaggle/working` is ~20 GB).
+> After **each** experiment run, write `docs/experiments/<ID>.md` from the [template](../experiments/_TEMPLATE.md) and update the [blog outline](../blog/outline.md).
+
+---
+
 ## 1. Goal and Acceptance Checks
 
 **Goal**: Quantize Qwen3-4B (which doesn't fit in FP16 on 8 GB) with W4A16 GPTQ, evaluate accuracy against an FP16/BF16 cloud reference (Q0), serve the quantized model locally (Q1), and produce a recovery table.
@@ -24,11 +34,11 @@
 |------------|---------------|
 | MS2 complete — synthetic data and scorer work | `make test` passes |
 | MS3 complete — benchmark harness works | `make bench EXP=B2 SMOKE=1` |
-| Google Colab or Lightning AI available for quantization | Login and check GPU availability |
-| LLM Compressor / llmcompressor installable | `pip install llmcompressor` on Colab |
+| Kaggle T4 GPU session available (phone-verified for internet) | Login and check GPU availability |
+| LLM Compressor / llmcompressor installable | `pip install llmcompressor` in a Kaggle notebook |
 | lm-evaluation-harness installable | `uv add lm-eval --group bench` |
 | HF token available for model downloads | Check `.env` |
-| ~30 GB free on Colab for model + calibration | `!df -h` in Colab |
+| ~20 GB free in `/kaggle/working` (push outputs to HF Hub) | `!df -h` in Kaggle |
 
 ---
 
@@ -37,8 +47,8 @@
 | Path | Purpose | New/Modified |
 |------|---------|:---:|
 | `quantize/build_calibration.py` | Build calibration set from MS2 data (chat + travel docs) | New |
-| `quantize/w4a16_gptq.py` | GPTQ W4A16 recipe script (runs on Colab/Lightning) | New |
-| `quantize/w4a16_gptq.ipynb` | Notebook version for Colab | New |
+| `quantize/w4a16_gptq.py` | GPTQ W4A16 recipe script (runs on Kaggle) | New |
+| `quantize/w4a16_gptq.ipynb` | Notebook version for Kaggle | New |
 | `quantize/README.md` | Instructions for running quantization on cloud | New |
 | `eval/run_lm_eval.py` | Wrapper for lm-evaluation-harness against vLLM endpoint | New |
 | `eval/run_extraction_eval.py` | Run A1 extraction evaluation using MS2 scorer | New |
@@ -182,12 +192,12 @@ python eval/recovery_table.py \
   - Save quantized checkpoint
   - Log peak GPU/host memory usage
   - Optionally push to HF Hub
-- [ ] Create Colab notebook version (`quantize/w4a16_gptq.ipynb`)
+- [ ] Create Kaggle notebook version (`quantize/w4a16_gptq.ipynb`)
 - [ ] Write `quantize/README.md` with step-by-step cloud instructions
 - **Test**: Script imports and validates arguments without errors (actual quantization runs on cloud)
 
-### Step 5: Run quantization on Colab/Lightning (~60 min, GPU job — ask first)
-- [ ] Upload calibration set to Colab
+### Step 5: Run quantization on Kaggle (~60 min, GPU job — ask first)
+- [ ] Upload calibration set to Kaggle
 - [ ] Install LLM Compressor
 - [ ] Run the GPTQ recipe
 - [ ] Record: quantization time, peak GPU memory, peak host memory
@@ -210,7 +220,7 @@ python eval/recovery_table.py \
 - **Test**: Model loads, responds correctly, startup log shows reduced weight memory
 
 ### Step 7: Run Q0 — FP16 reference evaluation on cloud (~60 min, GPU job)
-- [ ] On Colab/Lightning with sufficient GPU (T4 16 GB or larger)
+- [ ] On Kaggle with sufficient GPU (T4 16 GB or larger)
 - [ ] Start vLLM with Qwen3-4B FP16/BF16
 - [ ] Run A1 extraction eval (test split, 150 docs):
   ```bash
@@ -278,7 +288,7 @@ python eval/recovery_table.py \
 python quantize/build_calibration.py --seed 42 --num-samples 256 --out quantize/calibration_set.jsonl
 # Expected: 256 samples in JSONL
 
-# Quantize on Colab (inside notebook)
+# Quantize on Kaggle (inside notebook)
 python quantize/w4a16_gptq.py --model Qwen/Qwen3-4B --calibration calibration_set.jsonl --out ./qwen3-4b-w4a16-gptq
 # Expected: Checkpoint saved (~2.5-3 GB)
 
@@ -307,11 +317,11 @@ python eval/recovery_table.py --reference eval/results/Q0/ --quantized eval/resu
 
 | Risk | Mitigation |
 |------|-----------|
-| Colab runs out of memory during quantization | Use sequential offloading, fewer calibration samples (128), or Lightning with larger GPU |
+| Kaggle runs out of memory during quantization | Use sequential offloading, fewer calibration samples (128), or Kaggle 2× T4 |
 | Quantized checkpoint doesn't load on 2060 Super | Verify compatibility first; try different `quantization` flag values in vLLM |
 | lm-eval tasks don't work through the vLLM endpoint | Test with `--limit 5` first; check if `openai-completions` or `local-completions` backend is needed |
 | Recovery is below 95% | This is a valid finding — document it; try different group sizes or calibration data |
-| Colab session disconnects during quantization | Script the entire pipeline to re-run; save checkpoints incrementally |
+| Kaggle session disconnects during quantization | Script the entire pipeline to re-run; save checkpoints incrementally |
 | Q0 vs Q1 use different decoding settings | Use identical tokenizer revision, chat template, temperature, max_tokens |
 
 ---
@@ -320,8 +330,7 @@ python eval/recovery_table.py --reference eval/results/Q0/ --quantized eval/resu
 
 - W8A8-INT8 quantization (Q2 — Extension tier)
 - AWQ quantization (Q3 — Optional)
-- RTN baseline (Q4 — Optional)
-- Cross-hardware comparisons (C1, C2)
+- Cross-hardware comparisons (C1, C3) → MS6 extension
 - Fine-tuning or LoRA adapters
 - Quantizing models other than Qwen3-4B
 - Running quantization locally (always on cloud GPU)

@@ -75,3 +75,16 @@ If a model or tokenizer checkpoint already exists in `HF_HOME`, **do not re-down
 - All new Python code must be formatted and linted with `uv run ruff check .` and `uv run ruff format --check .`.
 - Unit tests must be placed in `tests/` and pass with `uv run pytest`.
 - Shell commands and launcher scripts should be verified across both Windows PowerShell and WSL2/Linux bash.
+
+---
+
+## 4. Experiment Documentation & Blog Material (MANDATORY)
+
+The project ends in a 5-post blog series ([docs/blog/outline.md](docs/blog/outline.md)). Build that material as experiments run.
+
+- After **every** experiment run, write `docs/experiments/<ID>.md` from [docs/experiments/_TEMPLATE.md](docs/experiments/_TEMPLATE.md) and tick it in [docs/experiments/README.md](docs/experiments/README.md).
+- Add the headline number and story hook to the matching post in `docs/blog/outline.md`.
+- **Style**: concise. Short sentences, tables over paragraphs, one page max per note.
+- **Diagrams**: at least one Mermaid diagram per note, explaining the mechanism. Use archify only for final blog visuals.
+- **Story**: every note ends with the next open question, so the posts read as one connected narrative.
+- **Evidence**: every number cites a `run_id` and comes from stored results. Missing data stays `TBD`; never invent numbers.

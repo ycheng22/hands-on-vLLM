@@ -7,6 +7,15 @@
 
 ---
 
+> **Scope update (2026-12-07)** — see [implementation-plan.md](../implementation-plan.md#scope-update-2026-12-07).
+> - **Blog series**: draft the 5 posts in `docs/blog/` from `docs/experiments/*.md`, following [outline.md](../blog/outline.md).
+> - **Diagrams**: Mermaid in drafts; render the key ones (request lifecycle, VRAM budget, service architecture) with archify for the published posts.
+> - **Reproducibility**: publish a Kaggle notebook (smoke + one key experiment) that readers can run free.
+> - **Style**: concise, diagram-first; every number cites a `run_id`.
+> After **each** experiment run, write `docs/experiments/<ID>.md` from the [template](../experiments/_TEMPLATE.md) and update the [blog outline](../blog/outline.md).
+
+---
+
 ## 1. Goal and Acceptance Checks
 
 **Goal**: Turn all results, code, and documentation into a polished, reproducible showcase: README with headline chart, technical report, demo script and recording, and resume bullets filled with real measured numbers.
@@ -235,7 +244,7 @@ grep -rn 'run_id\|run-id\|_r[0-9]' docs/report.md | head -20
 ## 8. Explicitly Out of Scope
 
 - Extension experiments (Q2, E2.3, E2.4, C1)
-- Optional experiments (E2.6, Q3, Q4, C2, S1)
+- Optional experiments (E2.9, Q3, S1) unless done earlier
 - Blog post publishing (mentioned as Extension)
 - Hugging Face model card publishing (mentioned as Extension)
 - CI/CD pipeline

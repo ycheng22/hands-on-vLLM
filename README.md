@@ -19,22 +19,38 @@ The project systematically demonstrates how to push serving capacity and goodput
 
 ---
 
-## Key Highlights
+## The Story
 
-- **19 Rigorous Experiments**: Spanning naive baselines (B1), vLLM optimizations (B2, M1), feature ablations (E2.1–E2.6), multi-scheme quantization (Q0–Q4), capacity envelopes (L1, C1, C2), and CI performance gates (G1).
-- **Quantization with Accuracy Recovery**: Servicing a 4B parameter model (`Qwen/Qwen3-4B`) in 8 GB VRAM using W4A16 GPTQ and W8A8 INT8 with ≥95% accuracy recovery relative to FP16 cloud baselines.
-- **Production Extraction Service**: High-performance FastAPI `/extract` microservice featuring constrained decoding (JSON schema), Prometheus instrumentation, and Grafana monitoring dashboards.
-- **Reproducible Harness**: Seeded synthetic dataset generator, GuideLLM benchmark automation, and automated chart generation from stored artifacts.
+**How much real traffic can one 8 GB consumer GPU serve, and what does each vLLM feature buy?**
+Told as a 5-post blog series ([outline](docs/blog/outline.md)); every experiment gets a short note in [docs/experiments/](docs/experiments/README.md).
+
+```mermaid
+flowchart LR
+    P1["1 · Why vLLM?"] --> P2["2 · Tuning the engine"] --> P3["3 · 4B in 8 GB"] --> P4["4 · Benchmark → service"] --> P5["5 · Scaling out"]
+```
+
+> Targets below are **goals, not results**. Measured numbers will appear here with `run_id` citations.
+
+- **Naive vs vLLM**: PagedAttention + continuous batching vs a Transformers server.
+- **Engine tuning**: concurrency and preemption, prefix caching, chunked prefill, CUDA graphs, structured outputs, speculative decoding, offline batch.
+- **Quantization**: Qwen3-4B in 8 GB with W4A16 GPTQ / W8A8 INT8; target ≥ 95% accuracy recovery vs an FP16 reference.
+- **Production**: `/extract` FastAPI service with JSON-schema decoding, Prometheus + Grafana, CI performance gate.
+- **Scaling out**: same workloads on Kaggle T4 16 GB and 2× T4 with tensor parallelism.
 
 ---
 
-## Experiment Matrix (19 Experiments)
+## Experiment Matrix (20 Experiments)
 
-| Tier | Experiments | Description |
-|------|-------------|-------------|
-| **Core (10)** | `B1`, `B2`, `M1`, `E2.1`, `E2.2`, `E2.5`, `Q0`, `Q1`, `L1`, `G1` | Essential baselines, KV memory allocation, prefix caching, structured outputs, W4A16 GPTQ, capacity envelope, and CI regression gate. |
-| **Extension (4)** | `E2.3`, `E2.4`, `Q2`, `C1` | Chunked prefill, CUDA graphs vs. eager ablation, W8A8 INT8 SmoothQuant, and Colab T4 (16GB) cost comparison. |
-| **Optional (5)** | `E2.6`, `Q3`, `Q4`, `C2`, `S1` | CPU offloading, AWQ vs. GPTQ, RTN naive rounding, Ada/Hopper FP8 comparison, and 7B model stretch test. |
+| Post | Experiments | Topic |
+|:----:|-------------|-------|
+| 1 | `B1` `B2` `M1` | Naive vs vLLM, KV cache memory |
+| 2 | `E2.1` `E2.2` `E2.3` `E2.4` `E2.5` `E2.7` `E2.8` `E2.9` | Engine settings and their trade-offs |
+| 3 | `Q0` `Q1` `Q2` `Q3` `S1` | Quantization and accuracy recovery |
+| 4 | `L1` `G1` | Capacity at SLO, regression gate |
+| 5 | `C1` `C3` | T4 16 GB, tensor parallel 2× T4 |
+
+**Tiers** — Core (11): B1, B2, M1, E2.1, E2.2, E2.5, E2.7, Q0, Q1, L1, G1 · Extension (6): E2.3, E2.4, E2.8, Q2, C1, C3 · Optional (3): E2.9, Q3, S1.
+**Hardware** — local RTX 2060 Super for everything except Q0 and C1 (Kaggle T4), C3 (Kaggle 2× T4), and quantization jobs (Kaggle).
 
 ---
 
@@ -83,20 +99,22 @@ cp .env.example .env
 ```
 .
 ├── configs/                  # Experiment registry and serving YAML configurations
-│   ├── experiments.yaml      # Master registry defining all 19 experiments
+│   ├── experiments.yaml      # Master registry defining all 20 experiments
 │   ├── registry.py           # Pydantic schema and registry loader
 │   └── serve/                # Per-experiment vLLM engine configurations
 ├── app/                      # FastAPI travel document extraction microservice
 ├── bench/                    # Benchmark runner, GuideLLM wrapper, and results storage
 ├── data/                     # Seeded synthetic travel document generators and splits
 ├── eval/                     # Evaluation scorer: JSON validity, per-field and micro F1
-├── quantize/                 # GPTQ, AWQ, and SmoothQuant quantization recipes
+├── quantize/                 # GPTQ, AWQ, and SmoothQuant recipes (run on Kaggle)
 ├── analysis/                 # Result aggregation and automated report chart plotting
 ├── observability/            # Prometheus scrape configs and Grafana dashboards
 ├── scripts/                  # Utilities for environment probing and flag checks
 ├── tests/                    # Pytest test suite
 ├── docs/                     # Documentation, metrics matrices, and technical report
 │   ├── plans/                # Milestone implementation plans (MS0 to MS7)
+│   ├── experiments/          # One concise note per experiment (blog raw material)
+│   ├── blog/                 # Blog series outline and drafts
 │   ├── environment.md        # Hardware and software environment details
 │   ├── compatibility.md      # vLLM CLI flag compatibility log
 │   ├── metrics.md            # Metric definitions and Prometheus mappings
@@ -112,13 +130,13 @@ cp .env.example .env
 ## Project Milestones
 
 - [x] **MS0**: Repo Scaffold — uv setup, ruff, pytest, experiment registry, docs stubs
-- [ ] **MS1**: Environment & Smoke Serving — RTX 2060 Super validation, startup memory parser
+- [x] **MS1**: Environment & Smoke Serving — RTX 2060 Super validation, startup memory parser
 - [ ] **MS2**: Data, Schema & Scorer — Seeded travel document generator, Pydantic schema, F1 scorer
 - [ ] **MS3**: Benchmark Harness — GuideLLM automation, GPU telemetry, goodput evaluator
-- [ ] **MS4**: Baselines & Serving Experiments — Runs for B1, B2, M1, E2.1, E2.2, E2.5
+- [ ] **MS4**: Baselines & Serving Experiments — Runs for B1, B2, M1, E2.1, E2.2, E2.5, E2.7
 - [ ] **MS5**: Quantization & Accuracy — W4A16 GPTQ on 4B model, accuracy recovery evaluation
 - [ ] **MS6**: Capacity, Service & Observability — L1 capacity sweep, FastAPI `/extract`, Grafana dashboard
-- [ ] **MS7**: Packaging & Final Report — Production demo recording, headline charts, technical report
+- [ ] **MS7**: Packaging & Blog — 5-post blog series, headline charts, technical report, Kaggle repro notebook
 
 ---
 

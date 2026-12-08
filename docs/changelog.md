@@ -8,10 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (plan review, 2026-12-07)
+- Experiment registry: 19 → 20 experiments, each mapped to a blog post (`blog_post` field).
+  - Added E2.7 speculative decoding (core), E2.8 offline batch (extension), E2.9 multi-LoRA (optional), C3 tensor parallel on Kaggle 2× T4 (extension).
+  - Removed E2.6 CPU offload, Q4 RTN, C2 Ada/Hopper.
+  - E2.1 adds a preemption run; E2.3 reframed (chunked prefill is V1 default); E2.4 records startup time; Q0/C1 moved to Kaggle T4 in FP16.
+- `docs/metrics.md`: metric names corrected to vLLM 0.32 V1 (verified in source).
+- `docs/report.md`, `README.md`: restructured around the 5-post story; unmeasured claims marked as targets.
+- MS3–MS7 plans: scope-update notes; MS5 cloud work moved from Colab to Kaggle.
+
+### Added
+- `docs/experiments/` (workflow, index, note template) and `docs/blog/outline.md`.
+- AGENTS.md §4: write an experiment note after every run.
+
 ### Planned (Milestone MS2)
-- Synthetic trace generator (`scripts/gen_trace.py`) with SharedPrefix, Poisson, Gamma arrival distributions.
-- Trace verification and visualization tools (`scripts/verify_trace.py`).
-- Trace dataset cache under `data/traces/`.
+- Seeded synthetic travel-document generator, Pydantic extraction schema, and scorer (see [MS2 plan](plans/ms2-data-schema-scorer.md)).
 
 ---
 

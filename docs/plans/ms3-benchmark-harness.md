@@ -7,6 +7,13 @@
 
 ---
 
+> **Scope update (2026-12-07)** — see [implementation-plan.md](../implementation-plan.md#scope-update-2026-12-07).
+> - `manifest.json` must hold everything the [experiment note template](../experiments/_TEMPLATE.md) needs: hardware label, vLLM/torch versions, model revision, full flag set.
+> - Scrape V1 metrics from [metrics.md](../metrics.md), including preemptions, prefix-cache hits/queries, and spec-decode draft/accepted tokens.
+> - Support an offline-batch mode (vLLM `LLM` class) for E2.8 next to the online GuideLLM runs.
+
+---
+
 ## 1. Goal and Acceptance Checks
 
 **Goal**: Build a benchmark runner driven by the experiment registry that wraps GuideLLM, logs GPU metrics, captures vLLM `/metrics` snapshots, writes standardized result files (manifest/summary/requests), computes goodput and SLO evaluation, and produces aggregated tables.
