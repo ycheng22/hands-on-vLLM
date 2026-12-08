@@ -1,0 +1,18 @@
+{
+  "samples": 256,
+  "travel": 128,
+  "ultrachat": 128,
+  "mean_tokens": 1093.6,
+  "max_tokens": 2048,
+  "sha256": "b61ecf5dd1a2a86086c566f002656652cb70d942775cc885903a198ed2324b75",
+  "calibration_families": [
+    "flight_email",
+    "hotel_email",
+    "car_rental_email",
+    "other_email",
+    "flight_receipt",
+    "hotel_receipt",
+    "car_rental_receipt",
+    "other_receipt"
+  ]
+}

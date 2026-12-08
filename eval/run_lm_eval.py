@@ -55,6 +55,7 @@ def run_task(task: str, args: argparse.Namespace, out_dir: Path) -> dict:
         model_args = "tokenized_requests=False"
     cmd = [
         lm_eval_exe(),
+        "run",
         "--model",
         model,
         "--model_args",

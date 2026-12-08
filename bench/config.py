@@ -47,7 +47,7 @@ class Workload:
 WORKLOADS = {
     "W1": Workload("W1", "Interactive chat", "chat", "synthetic", 256, 256, True),
     "W2": Workload("W2", "Travel-document extraction", "extraction", "travel", 920, 130, False),
-    "W3": Workload("W3", "Shared ~800-token prefix", "chat", "prefix", 830, 64, True),
+    "W3": Workload("W3", "Shared ~1.3k-token prefix", "chat", "prefix", 1370, 64, True),
     "W4": Workload("W4", "Long context", "extraction", "synthetic", 3000, 128, True),
     "W5": Workload("W5", "Mixed 80% short / 20% long", "chat", "mixed", 800, 128, True),
 }

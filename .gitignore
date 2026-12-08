@@ -62,3 +62,6 @@ Thumbs.db
 .coverage
 htmlcov/
 .ruff_cache/
+
+# Regenerable calibration text (commit only the .meta.json)
+quantize/calibration_set.jsonl

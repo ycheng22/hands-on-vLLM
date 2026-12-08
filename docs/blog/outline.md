@@ -20,7 +20,9 @@ flowchart LR
 - **Question:** Why is `model.generate()` behind an HTTP server not enough?
 - **Experiments:** B1 (naive Transformers), B2 (vLLM defaults), M1 (KV memory sweep)
 - **Concepts:** KV cache math, PagedAttention blocks, continuous batching, `gpu-memory-utilization`
-- **Headline chart:** throughput vs concurrency, naive vs vLLM — `TBD×`
+- **Headline chart:** throughput vs concurrency, naive vs vLLM — **32×** at 16 streams (14.9 vs 478 tok/s; `B1-conc16-r1`, `B2-conc16-r*`)
+- **Numbers so far:** 6× at 1 stream (kernels/CUDA graphs) · peak goodput 1.41 req/s at 8 streams, TTFT breaks SLO at 16 (`B2-conc8-r*`) · 1 GB taken by Windows, 3.2 GB weights, 2.5 GB KV = 23k tokens at util 0.80; util 0.90 fails to start (`M1-*`)
+- **Hook:** "Same $200 card, same model: 15 tok/s or 478 tok/s. The difference is the engine."
 - **Diagrams:** VRAM budget (weights / CUDA graphs / KV blocks); continuous vs static batching timeline
 - **Bridge:** The KV cache sets the limit. Which engine settings move it?
 
@@ -29,6 +31,14 @@ flowchart LR
 - **Experiments:** E2.1 concurrency + preemption · E2.2 prefix caching · E2.3 chunked prefill · E2.4 CUDA graphs vs eager · E2.5 structured outputs · E2.7 speculative decoding · E2.8 offline batch · E2.9 multi-LoRA (optional)
 - **Concepts:** scheduler step, preemption/recompute, prefix hashing, prefill vs decode, draft/verify
 - **Headline chart:** "trade-off card" — one row per setting, showing the gain and its cost
+- **Trade-off card so far:**
+  - E2.1 `max-num-seqs` 4 → 32: 239 → 546 tok/s; a KV pool too small for the cap costs 135 preemptions and p95 TTFT of 10.3 s (`E2.1-*`)
+  - E2.2 prefix caching at 75% reuse: 1.20 → 2.27 req/s, p50 TTFT −61%; free at 0% reuse (`E2.2-on-s0.75-conc8-r1`)
+  - E2.4 CUDA graphs: ITL 29.6 → 10.7 ms, 3× single-stream throughput; costs 14 s of startup and 3k KV tokens (`E2.4-*`)
+  - E2.5 JSON schema: schema validity 74 → 100%, F1 0.68 → 0.75, same latency (`E2.5-*`)
+  - E2.7 n-gram spec decode: 8% acceptance; single-stream throughput slightly worse, W2 p95 E2E 5.95 → 4.87 s, −19% KV (`E2.7-*`)
+  - E2.8 offline `LLM.generate` vs online conc32: 2.00 vs 1.93 docs/s, same F1 (`E2.8-*`)
+- **Hook:** "Every flag is a trade. CUDA graphs and prefix caching are near-free wins; speculation is a bet that our extraction outputs lost."
 - **Diagrams:** scheduler step with chunked prefill; preemption sequence; n-gram draft/verify loop
 - **Bridge:** 1.7B is tuned. A 4B model is smarter but doesn't fit in FP16.
 

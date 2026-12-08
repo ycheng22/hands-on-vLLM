@@ -271,7 +271,7 @@ def chart_prefix_cache(runs: list[dict], out: Path) -> list[Path]:
             ("request_throughput_rps", "Request throughput (req/s)"),
             ("prefix_cache_hit_rate", "Prefix-cache hit rate"),
         ],
-        "Share of requests reusing the 800-token prefix",
+        "Share of requests reusing the 1.3k-token prefix",
     )
     fig.suptitle("E2.2: Automatic Prefix Caching vs prefix reuse share (W3)")
     return [save(fig, out, "E2.2_prefix_cache")]
