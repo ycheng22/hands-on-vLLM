@@ -1,0 +1,9 @@
+# ==============================================================================
+# Experiment B1: naive HF Transformers baseline (bench/naive_server.py)
+# One request at a time, no batching, no paged KV cache. Same model and decoding
+# as B2 so the comparison isolates the serving engine.
+# ==============================================================================
+engine: "transformers"
+model: "Qwen/Qwen3-1.7B"
+dtype: "half"
+port: 8001

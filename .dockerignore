@@ -1,0 +1,6 @@
+*
+!app/
+!data/__init__.py
+!data/schema.py
+!data/prompts.py
+app/__pycache__/

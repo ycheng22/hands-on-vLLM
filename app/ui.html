@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurboServe-8G</title>
+<style>
+  :root { --fg:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --bg:#f9fafb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:6px 14px; cursor:pointer; border-radius:6px 6px 0 0; }
+  .tabs button.on { border-bottom-color:#fff; font-weight:600; }
+  section { background:#fff; border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:16px; display:none; }
+  section.on { display:block; }
+  textarea { width:100%; min-height:160px; font:13px/1.4 ui-monospace, monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  button.go { margin-top:8px; background:var(--accent); color:#fff; border:0; padding:8px 16px; border-radius:6px; cursor:pointer; }
+  button.go:disabled { opacity:.5; cursor:wait; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; overflow:auto; font-size:13px; }
+  .meta { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TurboServe-8G</h1>
+  <p class="sub">Qwen3 on an 8 GB RTX 2060 Super, served by vLLM. Extraction uses JSON-schema guided decoding.</p>
+  <div class="tabs">
+    <button class="on" data-tab="extract">Extract</button>
+    <button data-tab="chat">Chat</button>
+  </div>
+  <section id="extract" class="on">
+    <textarea id="doc">Roadlark Rentals: Arjun Gupta & Quentin Jensen, your Full-size conf RR-116612 is ready 17 Apr 2027 10:25 at Sydney. Return by 19 Apr 2027 14:35. Total 129.49 USD.</textarea>
+    <button class="go" id="goExtract">Extract</button>
+    <p class="meta" id="extractMeta"></p>
+    <pre id="extractOut"></pre>
+  </section>
+  <section id="chat">
+    <textarea id="msg">In two sentences: why does paged KV cache help serving throughput?</textarea>
+    <button class="go" id="goChat">Send</button>
+    <p class="meta" id="chatMeta"></p>
+    <pre id="chatOut"></pre>
+  </section>
+</main>
+<script>
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button, section").forEach(e => e.classList.remove("on"));
+    b.classList.add("on"); document.getElementById(b.dataset.tab).classList.add("on");
+  });
+  async function call(path, body, btn, out, meta) {
+    btn.disabled = true; out.textContent = "…"; meta.textContent = "";
+    const t0 = performance.now();
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await r.json();
+      out.textContent = JSON.stringify(r.ok ? (data.document || data.reply) : data, null, 2);
+      meta.textContent = `HTTP ${r.status} · ${((performance.now() - t0) / 1000).toFixed(2)} s` + (data.attempts ? ` · attempts ${data.attempts}` : "");
+    } catch (e) { out.textContent = String(e); }
+    btn.disabled = false;
+  }
+  goExtract.onclick = () => call("/extract", { text: doc.value }, goExtract, extractOut, extractMeta);
+  goChat.onclick = () => call("/chat", { message: msg.value }, goChat, chatOut, chatMeta);
+</script>
+</body>
+</html>

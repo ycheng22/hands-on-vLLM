@@ -1,0 +1,13 @@
+# E2.2 Automatic Prefix Caching on (V1 default, made explicit)
+# Generated from the B2 defaults; only the listed overrides differ.
+# Overrides: {'enable-prefix-caching': True}
+model: Qwen/Qwen3-1.7B
+dtype: half
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: 0.0.0.0
+port: 8000
+trust-remote-code: true
+disable-log-requests: false
+enable-prefix-caching: true

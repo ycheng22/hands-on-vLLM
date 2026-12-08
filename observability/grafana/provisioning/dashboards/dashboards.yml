@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: turboserve
+    folder: TurboServe-8G
+    type: file
+    options: { path: /var/lib/grafana/dashboards }

@@ -1,0 +1,19 @@
+# ==============================================================================
+# Q0: Qwen3-4B FP16 accuracy reference, on the same RTX 2060 Super via CPU offload.
+# 8.0 GB of fp16 weights cannot fit in 8 GB VRAM; --cpu-offload-gb streams part of
+# the weights over PCIe every forward pass. Slow, but numerically the FP16 model,
+# so it is a valid accuracy reference (latency numbers from it are NOT comparable).
+# Plan alternative: Kaggle T4 16 GB (notebooks/kaggle_q0_c1.ipynb).
+# ==============================================================================
+model: "Qwen/Qwen3-4B"
+served-model-name: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+cpu-offload-gb: 5
+enforce-eager: true
+max-num-seqs: 32
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'

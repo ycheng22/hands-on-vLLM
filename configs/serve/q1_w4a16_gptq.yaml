@@ -1,0 +1,15 @@
+# ==============================================================================
+# Q1: Qwen3-4B W4A16 GPTQ (group 128, lm_head fp16), quantized locally with
+# LLM Compressor (quantize/w4a16_gptq.py). Weights ~2.5 GB -> room for KV cache.
+# Served under the base model's name so tokenizer and harness checks line up;
+# the manifest records the real checkpoint path.
+# ==============================================================================
+model: "/mnt/d/huggingface_cache/local-models/Qwen3-4B-W4A16-G128"
+served-model-name: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'

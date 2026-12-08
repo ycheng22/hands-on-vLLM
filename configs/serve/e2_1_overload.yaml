@@ -1,0 +1,14 @@
+# E2.1 deliberate KV overload: 32 seqs on a 512-block (8k-token) KV cache -> preemption
+# Generated from the B2 defaults; only the listed overrides differ.
+# Overrides: {'max-num-seqs': 32, 'num-gpu-blocks-override': 512}
+model: Qwen/Qwen3-1.7B
+dtype: half
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: 0.0.0.0
+port: 8000
+trust-remote-code: true
+disable-log-requests: false
+max-num-seqs: 32
+num-gpu-blocks-override: 512

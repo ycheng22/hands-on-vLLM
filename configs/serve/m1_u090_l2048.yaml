@@ -1,0 +1,12 @@
+# M1 memory sweep: gpu-memory-utilization 0.9 x max-model-len 2048
+# Generated from the B2 defaults; only the listed overrides differ.
+# Overrides: {'gpu-memory-utilization': 0.9, 'max-model-len': 2048}
+model: Qwen/Qwen3-1.7B
+dtype: half
+max-model-len: 2048
+gpu-memory-utilization: 0.9
+tensor-parallel-size: 1
+host: 0.0.0.0
+port: 8000
+trust-remote-code: true
+disable-log-requests: false

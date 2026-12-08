@@ -111,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--csv", type=Path, help="Also write all scalar fields to this CSV")
     p.add_argument("--include-smoke", action="store_true", help="Keep *-smoke runs")
     args = p.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # ✅/❌ on Windows consoles
 
     rows = filter_rows(load_summaries(args.results_dir), args.exp, args.hardware, args.date)
     if not args.include_smoke:

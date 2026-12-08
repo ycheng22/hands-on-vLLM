@@ -1,0 +1,14 @@
+# E2.7 n-gram speculative decoding (prompt lookup)
+# Generated from the B2 defaults; only the listed overrides differ.
+# Overrides: {'speculative-config': '{"method": "ngram", "num_speculative_tokens": 4, "prompt_lookup_max": 4, "prompt_lookup_min": 2}'}
+model: Qwen/Qwen3-1.7B
+dtype: half
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: 0.0.0.0
+port: 8000
+trust-remote-code: true
+disable-log-requests: false
+speculative-config: '{"method": "ngram", "num_speculative_tokens": 4, "prompt_lookup_max":
+  4, "prompt_lookup_min": 2}'

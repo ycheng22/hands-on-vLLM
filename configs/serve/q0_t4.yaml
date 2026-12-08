@@ -1,0 +1,9 @@
+# Q0 cross-check on one Kaggle T4 16 GB: Qwen3-4B FP16 fits without CPU offload.
+model: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.90
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'

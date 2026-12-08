@@ -1,0 +1,444 @@
+"""Charts for the experiment notes and blog, built only from stored run results.
+
+    python -m analysis.charts --results-dir bench/results --output-dir docs/charts
+
+Repetitions (`-r1`, `-r2`, ...) of the same run are averaged; error bars show min-max.
+Smoke runs are ignored. A chart is skipped (with a message) when its data is missing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import statistics
+from collections import defaultdict
+from collections.abc import Callable
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+COLORS = ["#2563eb", "#ea580c", "#16a34a", "#9333ea", "#dc2626", "#0891b2"]
+plt.rcParams.update(
+    {
+        "figure.dpi": 120,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.alpha": 0.3,
+        "font.size": 10,
+    }
+)
+
+
+# ----------------------------------------------------------------------------- data
+
+
+def load_runs(results_dir: Path) -> list[dict]:
+    runs = []
+    for path in sorted(results_dir.rglob("summary.json")):
+        s = json.loads(path.read_text(encoding="utf-8"))
+        if str(s.get("run_id", "")).endswith("-smoke"):
+            continue
+        mpath = path.parent / "manifest.json"
+        s["_manifest"] = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
+        s["_dir"] = str(path.parent)
+        runs.append(s)
+    return runs
+
+
+def base_id(run_id: str) -> str:
+    return re.sub(r"-r\d+(\.\d+)?$", "", run_id)
+
+
+def grouped(runs: list[dict], exp: str) -> dict[str, list[dict]]:
+    """Runs of one experiment grouped by run id without the repetition suffix."""
+    out: dict[str, list[dict]] = defaultdict(list)
+    for r in runs:
+        if r.get("experiment_id") == exp:
+            out[base_id(r["run_id"])].append(r)
+    return out
+
+
+def stat(reps: list[dict], key: str) -> tuple[float | None, float, float]:
+    vals = [r[key] for r in reps if isinstance(r.get(key), (int, float))]
+    if not vals:
+        return None, 0.0, 0.0
+    m = statistics.mean(vals)
+    return m, m - min(vals), max(vals) - m
+
+
+def conc_of(level: str) -> int | None:
+    m = re.fullmatch(r"conc(\d+)", level or "")
+    return int(m.group(1)) if m else (1 if level == "sync" else None)
+
+
+def save(fig, out_dir: Path, name: str) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{name}.png"
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def line_panels(
+    ax_list,
+    series: dict[str, list[tuple[float, list[dict]]]],
+    metrics: list[tuple[str, str]],
+    xlabel: str,
+) -> None:
+    for ax, (key, label) in zip(ax_list, metrics, strict=True):
+        for i, (name, points) in enumerate(series.items()):
+            pts = sorted(points)
+            xs, ys, lo, hi = [], [], [], []
+            for x, reps in pts:
+                m, a, b = stat(reps, key)
+                if m is None:
+                    continue
+                xs.append(x)
+                ys.append(m)
+                lo.append(a)
+                hi.append(b)
+            if xs:
+                ax.errorbar(
+                    xs,
+                    ys,
+                    yerr=[lo, hi],
+                    marker="o",
+                    capsize=3,
+                    label=name,
+                    color=COLORS[i % len(COLORS)],
+                )
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(label)
+        ax.legend()
+
+
+def bar_panels(ax_list, groups: dict[str, list[dict]], metrics: list[tuple[str, str]]) -> None:
+    names = list(groups)
+    for ax, (key, label) in zip(ax_list, metrics, strict=True):
+        vals = [stat(groups[n], key) for n in names]
+        heights = [v[0] or 0 for v in vals]
+        ax.bar(
+            names,
+            heights,
+            yerr=[[v[1] for v in vals], [v[2] for v in vals]],
+            capsize=3,
+            color=[COLORS[i % len(COLORS)] for i in range(len(names))],
+        )
+        for i, v in enumerate(vals):
+            ax.annotate(
+                "n/a" if v[0] is None else f"{v[0]:.3g}",
+                (i, heights[i]),
+                ha="center",
+                va="bottom",
+                fontsize=8,
+            )
+        ax.set_ylabel(label)
+        ax.tick_params(axis="x", rotation=20)
+
+
+# --------------------------------------------------------------------------- charts
+
+
+def chart_naive_vs_vllm(runs: list[dict], out: Path) -> list[Path]:
+    series: dict[str, list] = {}
+    for exp, name in (("B1", "B1 naive Transformers"), ("B2", "B2 vLLM")):
+        pts = []
+        for reps in grouped(runs, exp).values():
+            c = conc_of(reps[0]["load_level"])
+            if c and reps[0]["load_level"] != "sync":
+                pts.append((c, reps))
+        if pts:
+            series[name] = pts
+    if not series:
+        return []
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
+    line_panels(
+        axes,
+        series,
+        [
+            ("output_tokens_per_s", "Output tokens/s"),
+            ("ttft_p95_ms", "p95 TTFT (ms)"),
+            ("goodput_rps", "Goodput at chat SLO (req/s)"),
+        ],
+        "Concurrent streams",
+    )
+    axes[1].set_yscale("log")
+    for ax in axes:
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([1, 2, 4, 8, 16], labels=["1", "2", "4", "8", "16"])
+    fig.suptitle("W1 chat (256 in / 256 out): naive server vs vLLM — RTX 2060 Super")
+    return [save(fig, out, "B1_B2_naive_vs_vllm")]
+
+
+def chart_kv_capacity(runs: list[dict], out: Path) -> list[Path]:
+    groups = grouped(runs, "M1")
+    rows = []
+    for reps in groups.values():
+        r = reps[0]
+        if r.get("load_level") != "sync":
+            continue
+        flags = r["_manifest"].get("serve_flags", {})
+        rows.append((flags.get("gpu-memory-utilization"), flags.get("max-model-len"), r))
+    if not rows:
+        return []
+    rows.sort(key=lambda t: (t[0] or 0, t[1] or 0))
+    labels = [f"{u:.2f}\n{L // 1024}k" for u, L, _ in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.8))
+    kv = [(r.get("kv_tokens") or 0) / 1000 for _, _, r in rows]
+    conc = [r.get("max_concurrency") or 0 for _, _, r in rows]
+    colors = [
+        COLORS[[0.7, 0.8, 0.9].index(u) % 3] if u in (0.7, 0.8, 0.9) else "#888" for u, _, _ in rows
+    ]
+    axes[0].bar(labels, kv, color=colors)
+    axes[0].set_ylabel("KV cache capacity (k tokens)")
+    axes[1].bar(labels, conc, color=colors)
+    axes[1].set_ylabel("Reported max concurrency\n(full-length requests)")
+    for ax, vals in ((axes[0], kv), (axes[1], conc)):
+        for i, (v, (_, _, r)) in enumerate(zip(vals, rows, strict=True)):
+            txt = "FAIL" if r.get("startup_success") is False else f"{v:.1f}"
+            ax.annotate(txt, (i, v), ha="center", va="bottom", fontsize=8)
+        ax.set_xlabel("gpu-memory-utilization / max-model-len")
+    fig.suptitle("M1: where the 8 GB goes — KV capacity vs memory settings (Qwen3-1.7B fp16)")
+    return [save(fig, out, "M1_kv_capacity")]
+
+
+def _variant_series(runs, exp, x_fn: Callable[[dict], float | None], series_fn) -> dict:
+    series: dict[str, list] = defaultdict(list)
+    for reps in grouped(runs, exp).values():
+        x = x_fn(reps[0])
+        if x is None:
+            continue
+        series[series_fn(reps[0])].append((x, reps))
+    return dict(series)
+
+
+def chart_max_num_seqs(runs: list[dict], out: Path) -> list[Path]:
+    series = _variant_series(
+        runs,
+        "E2.1",
+        lambda r: conc_of(r["load_level"]) if r["load_level"] != "sync" else None,
+        lambda r: (
+            f"max-num-seqs {r['variant'].removeprefix('mns')}"
+            if r["variant"].startswith("mns")
+            else r["variant"]
+        ),
+    )
+    if not series:
+        return []
+    series = dict(sorted(series.items(), key=lambda kv: _num(kv[0])))
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
+    line_panels(
+        axes,
+        series,
+        [
+            ("output_tokens_per_s", "Output tokens/s"),
+            ("ttft_p95_ms", "p95 TTFT (ms)"),
+            ("preemptions", "Preemptions"),
+        ],
+        "Concurrent streams",
+    )
+    axes[1].set_yscale("log")
+    fig.suptitle("E2.1: max-num-seqs — batch size vs latency vs preemption (W1)")
+    return [save(fig, out, "E2.1_max_num_seqs")]
+
+
+def _num(text: str) -> float:
+    m = re.search(r"\d+(\.\d+)?", text)
+    return float(m.group()) if m else 1e9
+
+
+def chart_prefix_cache(runs: list[dict], out: Path) -> list[Path]:
+    series = _variant_series(
+        runs,
+        "E2.2",
+        lambda r: r.get("prefix_share"),
+        lambda r: "APC on" if r["variant"].startswith("on") else "APC off",
+    )
+    if not series:
+        return []
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
+    line_panels(
+        axes,
+        series,
+        [
+            ("ttft_p95_ms", "p95 TTFT (ms)"),
+            ("request_throughput_rps", "Request throughput (req/s)"),
+            ("prefix_cache_hit_rate", "Prefix-cache hit rate"),
+        ],
+        "Share of requests reusing the 800-token prefix",
+    )
+    fig.suptitle("E2.2: Automatic Prefix Caching vs prefix reuse share (W3)")
+    return [save(fig, out, "E2.2_prefix_cache")]
+
+
+def _bar_chart(runs, out, exp, name, title, metrics, order=None) -> list[Path]:
+    groups = {}
+    for bid, reps in grouped(runs, exp).items():
+        groups[reps[0].get("variant") or bid] = reps
+    if not groups:
+        return []
+    if order:
+        groups = {k: groups[k] for k in order if k in groups} | {
+            k: v for k, v in groups.items() if k not in order
+        }
+    fig, axes = plt.subplots(1, len(metrics), figsize=(3.3 * len(metrics), 3.8))
+    bar_panels(axes if len(metrics) > 1 else [axes], groups, metrics)
+    fig.suptitle(title)
+    return [save(fig, out, name)]
+
+
+def chart_structured(runs: list[dict], out: Path) -> list[Path]:
+    return _bar_chart(
+        runs,
+        out,
+        "E2.5",
+        "E2.5_structured_output",
+        "E2.5: JSON-schema guided decoding vs free generation (W2 extraction, conc 4)",
+        [
+            ("json_validity_pct", "Valid JSON (%)"),
+            ("schema_validity_pct", "Schema-valid (%)"),
+            ("micro_f1", "Field micro-F1"),
+            ("e2e_p95_s", "p95 E2E (s)"),
+        ],
+        order=["free", "json"],
+    )
+
+
+def chart_spec_decode(runs: list[dict], out: Path) -> list[Path]:
+    return _bar_chart(
+        runs,
+        out,
+        "E2.7",
+        "E2.7_spec_decode",
+        "E2.7: n-gram speculative decoding",
+        [
+            ("itl_p50_ms", "p50 ITL (ms)"),
+            ("e2e_p95_s", "p95 E2E (s)"),
+            ("output_tokens_per_s", "Output tokens/s"),
+            ("spec_acceptance_rate", "Draft acceptance rate"),
+        ],
+    )
+
+
+def chart_chunked_prefill(runs: list[dict], out: Path) -> list[Path]:
+    return _bar_chart(
+        runs,
+        out,
+        "E2.3",
+        "E2.3_chunked_prefill",
+        "E2.3: chunked prefill and max-num-batched-tokens (W5 mixed, Poisson)",
+        [
+            ("itl_p99_ms", "p99 ITL (ms)"),
+            ("ttft_p95_ms", "p95 TTFT (ms)"),
+            ("output_tokens_per_s", "Output tokens/s"),
+        ],
+    )
+
+
+def chart_cuda_graphs(runs: list[dict], out: Path) -> list[Path]:
+    return _bar_chart(
+        runs,
+        out,
+        "E2.4",
+        "E2.4_cuda_graphs",
+        "E2.4: CUDA graphs + torch.compile vs enforce-eager (W1)",
+        [
+            ("itl_p50_ms", "p50 ITL (ms)"),
+            ("startup_s", "Server startup (s)"),
+            ("kv_tokens", "KV capacity (tokens)"),
+        ],
+    )
+
+
+def chart_offline(runs: list[dict], out: Path) -> list[Path]:
+    return _bar_chart(
+        runs,
+        out,
+        "E2.8",
+        "E2.8_offline_vs_online",
+        "E2.8: offline LLM batch vs online server (W2, same docs)",
+        [
+            ("request_throughput_rps", "Documents/s"),
+            ("output_tokens_per_s", "Output tokens/s"),
+            ("measured_duration_s", "Wall time (s)"),
+        ],
+    )
+
+
+def max_sustainable_rate(reps_by_rate: list[tuple[float, list[dict]]]) -> float | None:
+    """Highest offered rate whose runs all pass SLO v1 with no growing queue."""
+    best = None
+    for rate, reps in sorted(reps_by_rate):
+        ok = all(r.get("slo_pass") and (r.get("waiting_slope_per_s") or 0) < 0.05 for r in reps)
+        if ok:
+            best = rate
+        else:
+            break
+    return best
+
+
+def chart_capacity(runs: list[dict], out: Path) -> list[Path]:
+    series = _variant_series(
+        runs, "L1", lambda r: r["_manifest"].get("offered_rate"), lambda r: r["variant"]
+    )
+    if not series:
+        return []
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
+    line_panels(
+        axes,
+        series,
+        [
+            ("goodput_rps", "Goodput at SLO (req/s)"),
+            ("ttft_p95_ms", "p95 TTFT (ms)"),
+            ("e2e_p95_s", "p95 E2E (s)"),
+        ],
+        "Offered Poisson rate (req/s)",
+    )
+    for i, pts in enumerate(series.values()):
+        best = max_sustainable_rate(pts)
+        if best is not None:
+            axes[0].axvline(best, ls="--", color=COLORS[i % len(COLORS)], alpha=0.6)
+            axes[0].annotate(
+                f"max @ SLO: {best:g}", (best, 0), rotation=90, fontsize=8, va="bottom", ha="right"
+            )
+    axes[1].set_yscale("log")
+    fig.suptitle("L1: capacity envelope — goodput vs offered load (Poisson)")
+    return [save(fig, out, "L1_capacity")]
+
+
+CHARTS: dict[str, Callable[[list[dict], Path], list[Path]]] = {
+    "naive_vs_vllm": chart_naive_vs_vllm,
+    "kv_capacity": chart_kv_capacity,
+    "max_num_seqs": chart_max_num_seqs,
+    "prefix_cache": chart_prefix_cache,
+    "structured_output": chart_structured,
+    "spec_decode": chart_spec_decode,
+    "chunked_prefill": chart_chunked_prefill,
+    "cuda_graphs": chart_cuda_graphs,
+    "offline": chart_offline,
+    "capacity": chart_capacity,
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--results-dir", type=Path, default=Path("bench/results"))
+    p.add_argument("--output-dir", type=Path, default=Path("docs/charts"))
+    p.add_argument("--charts", nargs="*", default=list(CHARTS), choices=list(CHARTS))
+    args = p.parse_args(argv)
+    runs = load_runs(args.results_dir)
+    print(f"[charts] {len(runs)} non-smoke runs")
+    for name in args.charts:
+        paths = CHARTS[name](runs, args.output_dir)
+        print(f"[charts] {name}: " + (", ".join(map(str, paths)) if paths else "no data, skipped"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
