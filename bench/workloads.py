@@ -51,7 +51,7 @@ QUESTIONS = [
 ]
 W3_PREFIX_CHARS = 3200  # ~1.3k tokens of shared context (travel text is ~2.4 chars/token)
 W3_OUTPUT_TOKENS = 64
-W5_SHORT_CHARS, W5_LONG_CHARS, W5_LONG_SHARE = 1000, 12000, 0.2  # ~256 / ~3000 tokens
+W5_SHORT_CHARS, W5_LONG_CHARS, W5_LONG_SHARE = 560, 6600, 0.2  # ~256 / ~3000 tok (~2.2 ch/tok)
 W5_OUTPUT_TOKENS = 128
 
 

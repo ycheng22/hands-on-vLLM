@@ -334,3 +334,20 @@ python eval/recovery_table.py --reference eval/results/Q0/ --quantized eval/resu
 - Fine-tuning or LoRA adapters
 - Quantizing models other than Qwen3-4B
 - Running quantization locally (always on cloud GPU)
+
+---
+
+## 9. As Built (2026-12-08)
+
+| Plan | As built | Why |
+|---|---|---|
+| Quantize on Kaggle T4 | Quantized **locally** on the 2060 Super: 5 min load + 14.5 min GPTQ, peak GPU 3.04 GB, host RAM 16.7 GB | LLM Compressor's sequential onload keeps one layer on the GPU at a time; no cloud account or upload step. |
+| Push checkpoint to HF Hub | Local folder `D:/huggingface_cache/local-models/Qwen3-4B-W4A16-G128` (2.65 GB) | Not needed for local serving; HF cache policy kept. |
+| Q0 FP16 on Kaggle T4 | Q0 locally with `--cpu-offload-gb 5 --enforce-eager` | Zero cost; ~7× slower than Q1 but correct. |
+| `quantize/w4a16_gptq.ipynb` | Not written; the Kaggle notebook covers C1/C3/Q0-T4 only | Script runs locally. |
+| Separate `quant` venv | `~/.venvs/quant` (llmcompressor 0.15.0, torch 2.14.1, transformers 5.21) | llmcompressor pins newer torch/transformers than vLLM 0.32. |
+| lm-eval 250 examples | GSM8K/IFEval on the first 100 for both Q0 and Q1 (Q1 also has 250) | Offloaded Q0 decodes at ~25 tok/s; 250 would take ~2 h. lm-eval client timeout raised to 3600 s. |
+| Q2 W8A8 / Q3 AWQ | Not run | Extension/optional; Q1 already meets the ≥ 95% gate, and W8A8 weights (~4.5 GB) would leave little KV room on 8 GB. |
+| Compare to FP16 only | Also the 1.7B FP16 A1 baseline (`eval/results/B2`) | The real question on 8 GB: bigger-and-4-bit vs smaller-and-16-bit. |
+
+Acceptance: A1 micro-F1 recovery **98.7%** (Q1 0.844 vs Q0 0.855, ≥ 95% gate) — `eval/results/recovery_table.md`.

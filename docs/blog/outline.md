@@ -46,8 +46,10 @@ flowchart LR
 - **Question:** Can quantization fit Qwen3-4B into 8 GB and keep ≥95% of its accuracy?
 - **Experiments:** Q0 (FP16 reference, Kaggle T4) · Q1 W4A16 GPTQ · Q2 W8A8 INT8 · Q3 AWQ (optional) · S1 7B stretch (optional)
 - **Concepts:** weight-only vs weight+activation quant, calibration data, Marlin kernels on Turing
-- **Headline chart:** accuracy recovery vs weight memory vs KV capacity
-- **Diagrams:** quant pipeline (Kaggle → HF Hub → local vLLM); VRAM budget before/after
+- **Headline chart:** accuracy recovery vs weight memory vs KV capacity (`docs/charts/Q1_quantization.png`)
+- **Numbers so far:** A1 micro-F1 1.7B FP16 **0.678** → 4B W4A16 **0.844** → 4B FP16 0.855 (98.7% recovery; `eval/results/{B2,Q1,Q0}`) · weights 2.50 GiB vs 3.22 GiB · KV 20.3k vs 26.9k tokens · chat SLO holds to 4 streams instead of 8 (`Q1-conc*-r1`) · GPTQ on the 2060 itself in 14.5 min · FP16 reference via CPU offload is 7× slower
+- **Hook:** "A 4B model at 4 bits beats a 1.7B model at 16 bits, in less memory. You pay in KV cache, not accuracy."
+- **Diagrams:** quant pipeline (calibration → layer-by-layer GPTQ → Marlin); VRAM budget before/after
 - **Bridge:** We have the best model. How much load can it take before breaking the SLO?
 
 ## Post 4 — From benchmark to service

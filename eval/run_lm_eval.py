@@ -60,7 +60,7 @@ def run_task(task: str, args: argparse.Namespace, out_dir: Path) -> dict:
         model,
         "--model_args",
         f"model={args.model},base_url={endpoint},num_concurrent={args.concurrency},"
-        f"max_retries=3,{model_args}",
+        f"max_retries=3,timeout={args.timeout},{model_args}",
         "--tasks",
         task,
         "--seed",
@@ -91,6 +91,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--limit", type=int, default=250, help="Examples per task (0 = all)")
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--max-gen-toks", type=int, default=768)
+    p.add_argument(
+        "--timeout", type=int, default=3600, help="Per-request seconds (CPU offload is slow)"
+    )
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", default="eval/results")
     args = p.parse_args(argv)

@@ -40,6 +40,8 @@ plt.rcParams.update(
 def load_runs(results_dir: Path) -> list[dict]:
     runs = []
     for path in sorted(results_dir.rglob("summary.json")):
+        if any(part.startswith("_") for part in path.relative_to(results_dir).parts):
+            continue  # _invalid/, _gate/, _logs/
         s = json.loads(path.read_text(encoding="utf-8"))
         if str(s.get("run_id", "")).endswith("-smoke"):
             continue
@@ -278,17 +280,58 @@ def chart_prefix_cache(runs: list[dict], out: Path) -> list[Path]:
 
 
 def _bar_chart(runs, out, exp, name, title, metrics, order=None) -> list[Path]:
-    groups = {}
-    for bid, reps in grouped(runs, exp).items():
-        groups[reps[0].get("variant") or bid] = reps
-    if not groups:
+    by_id = grouped(runs, exp)
+    if not by_id:
         return []
+    levels_per_variant: dict[str, set] = defaultdict(set)
+    for bid, reps in by_id.items():
+        levels_per_variant[reps[0].get("variant") or bid].add(reps[0].get("load_level"))
+    if max(len(v) for v in levels_per_variant.values()) > 1:
+        return _grouped_bar_chart(by_id, out, name, title, metrics, order)
+    groups = {(reps[0].get("variant") or bid): reps for bid, reps in by_id.items()}
     if order:
-        groups = {k: groups[k] for k in order if k in groups} | {
-            k: v for k, v in groups.items() if k not in order
-        }
+        rank = {v: i for i, v in enumerate(order)}
+        groups = dict(sorted(groups.items(), key=lambda kv: rank.get(kv[0], 99)))
     fig, axes = plt.subplots(1, len(metrics), figsize=(3.3 * len(metrics), 3.8))
     bar_panels(axes if len(metrics) > 1 else [axes], groups, metrics)
+    fig.suptitle(title)
+    return [save(fig, out, name)]
+
+
+def _grouped_bar_chart(by_id, out, name, title, metrics, order) -> list[Path]:
+    """Several load levels: x = level (plus any variant suffix such as W1), one bar per variant.
+
+    A variant "ngram-W2" is series "ngram" at x "W2 sync"; averaging across levels would mix
+    e.g. sync and conc4 runs.
+    """
+    cells: dict[tuple[str, str], list[dict]] = {}
+    for bid, reps in by_id.items():
+        variant = reps[0].get("variant") or bid
+        series, _, suffix = variant.partition("-")
+        cells[(series, f"{suffix} {reps[0].get('load_level')}".strip())] = reps
+    series_names = list(dict.fromkeys(s for s, _ in sorted(cells)))
+    if order:
+        rank = {v: i for i, v in enumerate(order)}
+        series_names.sort(key=lambda s: rank.get(s, 99))
+
+    def x_key(x: str) -> tuple:  # "W1 sync" < "W1 conc4" < "W2 sync"; poisson rates by value
+        *head, level = x.split(" ")
+        return (" ".join(head), 0.0 if level == "sync" else _num(level))
+
+    xs = sorted({x for _, x in cells}, key=x_key)
+    width = 0.8 / len(series_names)
+    fig, axes = plt.subplots(1, len(metrics), figsize=(4.2 * len(metrics), 3.8))
+    for ax, (key, label) in zip(axes if len(metrics) > 1 else [axes], metrics, strict=True):
+        for i, s in enumerate(series_names):
+            pos = [j + (i - (len(series_names) - 1) / 2) * width for j in range(len(xs))]
+            vals = [stat(cells.get((s, x), []), key)[0] for x in xs]
+            ax.bar(pos, [v or 0 for v in vals], width, label=s, color=COLORS[i % len(COLORS)])
+            for p, v in zip(pos, vals, strict=True):
+                if v is not None:
+                    ax.annotate(f"{v:.3g}", (p, v), ha="center", va="bottom", fontsize=7)
+        ax.set_xticks(range(len(xs)), xs)
+        ax.set_ylabel(label)
+        ax.legend(fontsize=8)
     fig.suptitle(title)
     return [save(fig, out, name)]
 
@@ -412,7 +455,57 @@ def chart_capacity(runs: list[dict], out: Path) -> list[Path]:
     return [save(fig, out, "L1_capacity")]
 
 
+QUANT_VARIANTS = [("B2", "1.7B FP16"), ("Q1", "4B W4A16"), ("Q0", "4B FP16\n(CPU offload)")]
+
+
+def _eval_json(exp: str, name: str) -> dict:
+    path = Path("eval/results") / exp / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def chart_quantization(runs: list[dict], out: Path) -> list[Path]:
+    """Post 3: accuracy vs memory for 1.7B FP16, 4B W4A16 and the 4B FP16 reference."""
+    rows = []
+    limit = _eval_json("Q1", "lm_eval_summary.json").get("limit", "n")
+    for exp, label in QUANT_VARIANTS:
+        ext = _eval_json(exp, "extraction_summary.json")
+        lm = _eval_json(exp, "lm_eval_summary.json")
+        srv = _eval_json(exp, "serving.json")
+        if not srv:  # fall back to the bench run's startup data
+            srv = next((r for r in runs if r.get("experiment_id") == exp), {})
+        rows.append(
+            {
+                "label": label,
+                "micro_f1": ext.get("micro_f1"),
+                "gsm8k": lm.get("gsm8k_strict"),
+                "weight_gb": srv.get("weight_memory_gb"),
+                "kv_tokens": srv.get("kv_tokens"),
+            }
+        )
+    if not any(r["micro_f1"] for r in rows):
+        return []
+    metrics = [
+        ("micro_f1", "A1 field micro-F1"),
+        ("gsm8k", f"GSM8K strict (first {limit})"),
+        ("weight_gb", "Weights on GPU (GiB)"),
+        ("kv_tokens", "KV capacity (tokens)"),
+    ]
+    fig, axes = plt.subplots(1, 4, figsize=(15, 3.8))
+    labels = [r["label"] for r in rows]
+    for ax, (key, title) in zip(axes, metrics, strict=True):
+        vals = [r[key] for r in rows]
+        ax.bar(labels, [v or 0 for v in vals], color=COLORS[: len(rows)])
+        for i, v in enumerate(vals):
+            text = "n/a" if v is None else f"{v:,.0f}" if v >= 100 else f"{v:.3g}"
+            ax.annotate(text, (i, v or 0), ha="center", va="bottom")
+        ax.set_title(title)
+        ax.tick_params(axis="x", labelsize=8)
+    fig.suptitle("Q0/Q1: what 4-bit buys on an 8 GB card (A1 test split, n=150)")
+    return [save(fig, out, "Q1_quantization")]
+
+
 CHARTS: dict[str, Callable[[list[dict], Path], list[Path]]] = {
+    "quantization": chart_quantization,
     "naive_vs_vllm": chart_naive_vs_vllm,
     "kv_capacity": chart_kv_capacity,
     "max_num_seqs": chart_max_num_seqs,

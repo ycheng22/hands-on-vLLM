@@ -1,0 +1,72 @@
+[
+  {
+    "metric": "A1 JSON validity (%)",
+    "Q0": 100.0,
+    "Q1": 100.0,
+    "Q1_recovery_pct": 100.0,
+    "gate_pct": null
+  },
+  {
+    "metric": "A1 schema validity (%)",
+    "Q0": 100.0,
+    "Q1": 100.0,
+    "Q1_recovery_pct": 100.0,
+    "gate_pct": null
+  },
+  {
+    "metric": "A1 field micro-F1",
+    "Q0": 0.8548,
+    "Q1": 0.8436,
+    "Q1_recovery_pct": 98.6897519887693,
+    "gate_pct": 95.0
+  },
+  {
+    "metric": "A1 exact match (%)",
+    "Q0": 24.0,
+    "Q1": 16.0,
+    "Q1_recovery_pct": 66.66666666666667,
+    "gate_pct": null
+  },
+  {
+    "metric": "A2 GSM8K strict",
+    "Q0": null,
+    "Q1": 0.624,
+    "Q1_recovery_pct": null,
+    "gate_pct": 95.0
+  },
+  {
+    "metric": "A2 GSM8K flexible",
+    "Q0": null,
+    "Q1": 0.824,
+    "Q1_recovery_pct": null,
+    "gate_pct": null
+  },
+  {
+    "metric": "A2 IFEval prompt-strict",
+    "Q0": null,
+    "Q1": 0.724,
+    "Q1_recovery_pct": null,
+    "gate_pct": 95.0
+  },
+  {
+    "metric": "A2 MMLU acc",
+    "Q0": null,
+    "Q1": null,
+    "Q1_recovery_pct": null,
+    "gate_pct": 95.0
+  },
+  {
+    "metric": "Weight memory (GiB)",
+    "Q0": 2.49,
+    "Q1": 2.5,
+    "Q1_recovery_pct": 100.40160642570281,
+    "gate_pct": null
+  },
+  {
+    "metric": "KV capacity (tokens)",
+    "Q0": 28336,
+    "Q1": 20304,
+    "Q1_recovery_pct": 71.65443252399774,
+    "gate_pct": null
+  }
+]

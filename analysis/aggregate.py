@@ -39,6 +39,8 @@ DEFAULT_COLUMNS = [
 def load_summaries(results_dir: Path) -> list[dict]:
     rows = []
     for path in sorted(results_dir.rglob("summary.json")):
+        if any(part.startswith("_") for part in path.relative_to(results_dir).parts):
+            continue  # _invalid/, _gate/, _logs/
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:

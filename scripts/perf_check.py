@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--baseline", default="bench/baselines/g1.json")
     p.add_argument("--config", default="configs/serve/l1.yaml")
-    p.add_argument("--model", default="Qwen/Qwen3-1.7B")
+    p.add_argument("--model", default="Qwen/Qwen3-4B")
     p.add_argument("--rate", type=float, default=1.0, help="Constant request rate (req/s)")
     p.add_argument("--server-url", default="http://localhost:8000")
     p.add_argument("--work-dir", default="bench/results/_gate")

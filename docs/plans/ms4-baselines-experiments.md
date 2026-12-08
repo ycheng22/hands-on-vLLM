@@ -263,3 +263,20 @@ make report
 - The extraction service `/extract` endpoint (that's MS6)
 - Production observability stack (that's MS6)
 - Final polished report (that's MS7)
+
+---
+
+## 9. As Built (2026-12-08)
+
+| Plan | As built | Why |
+|---|---|---|
+| Core only (E2.3/E2.4/E2.8 extension) | B1, B2 (3 reps), M1, E2.1, E2.2, E2.3, E2.4, E2.5, E2.7, E2.8 all run | Native WSL venv made each launch ~1 min, so extensions fit. |
+| E2.9 multi-LoRA (optional) | Not run | Optional; no LoRA adapter for the extraction task. |
+| Naive baseline | `bench/naive_server.py` (FastAPI + HF `generate`, global lock, SSE) | Same OpenAI API as vLLM, so GuideLLM drives both. |
+| One config per experiment | 25 configs under `configs/serve/` (M1 grid, E2.1 caps + overload, E2.3 chunk sizes, ...) | Every variant is a fresh launch so startup memory is recorded. |
+| Benchmarks per experiment | Session scripts `bench/sessions/ms4_{a,b}.sh`, `e2_3.sh` | One server, many runs; reproducible order. |
+| W3 ~800-token prefix, W5 ~3k-token long prompts | W3 1.37k, W5 fixed after a first pass hit `max-model-len` | Travel text is ~2.2–2.4 chars/token, not 4. First E2.3 pass kept in `bench/results/_invalid/`. |
+| E2.3 at 1–2 req/s | Plus a 0.25/0.5 req/s pass | W5 at 1 req/s already saturates the card (KV 99.9%). |
+| Charts | `analysis/charts.py` (`make report`) | One PNG per experiment in `docs/charts/`. |
+
+Acceptance: every run has a `summary.json` with a `run_id`; each experiment has a note in `docs/experiments/` with a chart and Mermaid diagram.

@@ -25,7 +25,7 @@ from data.prompts import extraction_messages
 from data.schema import TravelDocument, extraction_json_schema
 
 VLLM_URL = os.environ.get("VLLM_URL", "http://localhost:8000").rstrip("/")
-VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-1.7B")
+VLLM_MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen3-4B")
 API_KEY = os.environ.get("API_KEY", "")  # empty = no auth (local demo)
 MAX_DOC_CHARS = int(os.environ.get("MAX_DOC_CHARS", "20000"))
 MAX_RETRIES = int(os.environ.get("EXTRACT_RETRIES", "1"))

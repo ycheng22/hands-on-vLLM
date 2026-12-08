@@ -217,9 +217,9 @@ experiments:
     phase: 4
     description: "Local capacity envelope and maximum sustainable goodput @ SLO"
     hardware: "2060_super"
-    model: "best_local_model"
-    precision: "best_precision"
-    config: "configs/serve/l1_capacity_best.yaml"
+    model: "Qwen/Qwen3-4B"
+    precision: "w4a16_gptq"
+    config: "configs/serve/l1.yaml"
     workload: "W1, W2"
     load_profile: "sweep + Poisson"
     primary_metrics: ["goodput", "max_sustainable_rate_at_slo", "knee_point"]
@@ -273,9 +273,9 @@ experiments:
     phase: 5
     description: "SLO regression test and performance gate in CI/CD"
     hardware: "2060_super"
-    model: "best_local_model"
-    precision: "best_precision"
-    config: "configs/serve/g1_regression_gate.yaml"
+    model: "Qwen/Qwen3-4B"
+    precision: "w4a16_gptq"
+    config: "configs/serve/l1.yaml"
     workload: "W2, A1"
     load_profile: "constant rate 2-min + 50 A1 samples"
     primary_metrics: ["p95_ttft", "field_f1"]

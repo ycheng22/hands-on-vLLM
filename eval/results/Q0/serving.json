@@ -1,0 +1,15 @@
+{
+  "model": "Qwen/Qwen3-4B",
+  "dtype": "half",
+  "weight_memory_gb": 2.49,
+  "kv_cache_memory_gb": 3.89,
+  "kv_blocks": 1771,
+  "block_size": 16,
+  "max_model_len": 4096,
+  "gpu_memory_utilization": 0.85,
+  "attention_backend": "TRITON_ATTN",
+  "max_concurrency": 6.92,
+  "theoretical_kv_bytes_per_token": 147456,
+  "theoretical_kv_kib_per_token": 144.0,
+  "kv_tokens": 28336
+}

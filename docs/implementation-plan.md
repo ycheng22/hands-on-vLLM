@@ -97,8 +97,8 @@ graph LR
 | MS1 Environment and smoke serving | ☑ | ☑ | ☑ | Gate 2 used Qwen1.5-4B-Chat-AWQ as a stand-in; Qwen3-4B W4A16 is validated in MS5 |
 | MS2 Data, schema, and scorer | ☑ | ☑ | ☑ | seed 42 hashes in `data/generated/split_hashes.json`; see `data/README.md` |
 | MS3 Benchmark harness | ☑ | ☑ | ☑ | `B2-sync-r1-smoke`, `E2.5-json-conc4-r1-smoke`, `E2.8-offline-r1-smoke`; no test files (project rule) |
-| MS4 Baselines and serving experiments | ☐ | ☐ | ☐ | |
-| MS5 Quantization and accuracy | ☐ | ☐ | ☐ | |
+| MS4 Baselines and serving experiments | ☑ | ☑ | ☑ | 10 experiments with notes; E2.9 (optional) skipped |
+| MS5 Quantization and accuracy | ☑ | ☑ | ☑ | Quantized and Q0 run locally (no Kaggle); A1 recovery 98.7% |
 | MS6 Capacity, service, and observability | ☐ | ☐ | ☐ | |
 | MS7 Packaging | ☐ | ☐ | ☐ | |
 

@@ -1,0 +1,19 @@
+# ==============================================================================
+# L1 / G1 production config: Qwen3-4B W4A16 GPTQ (Q1) with the engine settings
+# MS4 found worth keeping on an 8 GB card:
+#   - CUDA graphs on (E2.4: 3x single-stream tok/s)       -> no --enforce-eager
+#   - prefix caching on (E2.2: free at 0% reuse)          -> V1 default
+#   - chunked prefill on (V1 default)                     -> see E2.3
+#   - no n-gram speculation (E2.7: 8% acceptance, -19% KV)
+#   - util 0.85 (M1: 0.90 does not start with the desktop on this GPU)
+# JSON-schema decoding is per request (/extract sends it), not a server flag.
+# ==============================================================================
+model: "/mnt/d/huggingface_cache/local-models/Qwen3-4B-W4A16-G128"
+served-model-name: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'

@@ -1,0 +1,15 @@
+{
+  "model": "/mnt/d/huggingface_cache/local-models/Qwen3-4B-W4A16-G128",
+  "dtype": "half",
+  "weight_memory_gb": 2.5,
+  "kv_cache_memory_gb": 2.79,
+  "kv_blocks": 1269,
+  "block_size": 16,
+  "max_model_len": 4096,
+  "gpu_memory_utilization": 0.85,
+  "attention_backend": "TRITON_ATTN",
+  "max_concurrency": 4.96,
+  "theoretical_kv_bytes_per_token": 147456,
+  "theoretical_kv_kib_per_token": 144.0,
+  "kv_tokens": 20304
+}

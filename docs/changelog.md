@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.5.0] - 2026-12-08 (Milestone MS5)
+
+### Added
+- `quantize/build_calibration.py` (256 samples: travel calibration split + UltraChat) and
+  `quantize/w4a16_gptq.py` (LLM Compressor GPTQ W4A16, group 128, `lm_head` FP16). Quantized locally in 14.5 min.
+- Q1 config (`configs/serve/q1_w4a16_gptq.yaml`, Marlin kernel) and Q0 FP16 reference via CPU offload
+  (`configs/serve/q0_reference.yaml`).
+- `eval/run_extraction_eval.py` (A1), `eval/run_lm_eval.py` (A2: GSM8K, IFEval via lm-eval `run`),
+  `eval/recovery_table.py`; chart `Q1_quantization.png`.
+- Notes [Q0](experiments/Q0.md), [Q1](experiments/Q1.md).
+
+### Results
+- A1 micro-F1: 1.7B FP16 0.678 · 4B W4A16 0.844 · 4B FP16 0.855 → **98.7% recovery**.
+
+### Fixed
+- lm-eval request timeout raised to 3600 s (CPU-offloaded decode is ~1 step/s).
+
+## [0.4.0] - 2026-12-08 (Milestone MS4)
+
+### Added
+- Naive Transformers server `bench/naive_server.py` (B1) and session scripts `bench/sessions/`.
+- Serving configs for M1, E2.1–E2.4, E2.7; `analysis/charts.py` (`make report`).
+- Notes and charts: B1, B2, M1, E2.1, E2.2, E2.3, E2.4, E2.5, E2.7, E2.8.
+
+### Results
+- vLLM vs naive: 6× at 1 stream, 32× at 16 (`B1-*`, `B2-*`); KV pool = memory math to the token (`M1-*`).
+- Prefix caching 1.20 → 2.27 req/s at 75% reuse; CUDA graphs 3× single-stream; JSON schema 74 → 100% valid.
+
+### Fixed
+- W3/W5 prompt sizes (travel text is ~2.2–2.4 chars/token); the first W5 pass exceeded `max-model-len`
+  and is kept in `bench/results/_invalid/`. Loaders skip `_`-prefixed result folders.
+- Bar charts no longer average runs from different load levels.
+
 ## [0.3.0] - 2026-12-08 (Milestone MS3)
 
 ### Added
