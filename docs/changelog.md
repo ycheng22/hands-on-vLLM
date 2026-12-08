@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [0.3.0] - 2026-12-08 (Milestone MS3)
+
+### Added
+- **Benchmark harness** `python -m bench.run` (`make bench EXP=<id> [SMOKE=1] [LAUNCH=1] [LEVELS=...]`):
+  registry experiment → one run folder per load level under `bench/results/<hardware>/<date>/<run_id>/`
+  with `manifest.json`, `summary.json`, `requests.jsonl`, `gpu.csv`, `metrics_snapshot.json`,
+  `metrics_timeseries.csv`, `scenario.json` (+ `outputs.jsonl` for W2).
+- GuideLLM 0.8.1 driver via scenario files (`bench/guidellm_runner.py`); per-request records parsed from the JSON report.
+- SLO v1 evaluation and goodput (`bench/slo_evaluator.py`); vLLM `/metrics` counter diffs and 1 s gauge polling
+  (`bench/metrics_snapshot.py`); nvidia-smi logger (`bench/gpu_logger.py`).
+- Workloads W1 (synthetic 256/256), W2 (MS2 travel docs, scored against gold), W3 (shared ~800-token prefix,
+  `--prefix-share`), W4 (3000/128), W5 (80/20 short/long mix).
+- Options: `--launch` (start/stop the server, record startup), `--server-log` (reuse a running server),
+  `--reps`, `--tag` (variant), `--json-schema` (guided JSON), `--mode offline` (vLLM `LLM` class, E2.8).
+- `analysis/aggregate.py` (`make aggregate`): one markdown/CSV table from all `summary.json` files.
+- `bench/session.sh`: start one server, run many invocations, stop (WSL).
+
+### Verified (real GPU smoke, 2026-12-08)
+- `B2-sync-r1-smoke`: 20/20 ok, TTFT p95 120.8 ms, ITL p95 10.5 ms, 92 output tok/s, all `/metrics` fields populated.
+- `E2.8-offline-r1-smoke`: 20/20 docs, 100% valid JSON, 70% schema-valid, micro-F1 0.645.
+
+### Changed
+- `app/serve.py` runs the `vllm` entry point of the interpreter's venv (works without an activated venv).
+- Registry: B2 config → `configs/serve/b2.yaml`.
+- HF cache: Qwen3-1.7B and Qwen1.5-4B-AWQ moved from WSL `~/.cache` into `D:/huggingface_cache` (shared blob store copied).
+
+### Deviations from the MS3 plan
+- No test files (project rule: no automated tests unless asked); verified with a GuideLLM mock server and real-GPU smoke runs.
+- W3/W5 built in MS3 (not MS4) since the builders share the W2 code.
+- Warm-up is the harness's own (20 short generic requests), so it never primes the prefix cache.
+
 ## [Unreleased]
 
 ### Changed (plan review, 2026-12-07)

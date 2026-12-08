@@ -27,6 +27,24 @@ This matrix tracks the compatibility, syntax, and behavior of vLLM command-line 
 
 ---
 
+## GuideLLM 0.8.1 (benchmark driver, MS3)
+
+Installed into `.venv-linux` only (`uv pip install guidellm==0.8.1`); verified 2026-12-08.
+
+| Item | Verified behavior |
+|---|---|
+| CLI | `guidellm run -c scenario.json --disable-console-interactive` |
+| Scenario file | Must be `{"metadata": {...}, "spec": {...}}`; top-level fields are rejected |
+| Profiles | `synchronous`, `concurrent` (`streams: [N]`), `constant` / `poisson` (`rate: [r]`) |
+| Constraints | `{"kind": "max_requests", "count": N}`, `{"kind": "max_duration", "seconds": S}` (not `max_num`) |
+| Synthetic data | `synthetic_text` with `prompt_tokens` / `output_tokens`; sets `max_completion_tokens` + `ignore_eos` |
+| File data | `json_file`; column `system` → system message, `prompt` → user message |
+| Backend | `openai_http`, `request_format: /v1/chat/completions`, `extras.body` merged into every request; `max_tokens` caps without `ignore_eos` |
+| Report | Per-request stats in `benchmarks[0].requests.{successful,errored,incomplete}`, incl. generated `output` text |
+| Mock server | `guidellm mock-server --port 8100 --model ...` works; **`--processor` crashes** (NotImplementedError). No `/metrics`. |
+
+---
+
 ## Key Configuration Findings for RTX 2060 Super (8GB)
 
 1. **Precision**: Turing Tensor Cores (CC 7.5) natively support FP16 and INT8/INT4 (via GPTQ/AWQ). BF16 is not supported in hardware and falls back to software emulation or fails. Serving must use `--dtype half` or `--dtype float16`.

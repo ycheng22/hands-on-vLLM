@@ -335,3 +335,21 @@ uv run pytest tests/test_slo_evaluator.py tests/test_results_writer.py -v
 - Implementing the naive Transformers server (that's MS4)
 - Chart generation (that's MS4/MS7)
 - Accuracy evaluation with lm-eval-harness (that's MS5)
+
+---
+
+## 9. As Built (2026-12-08)
+
+| Plan | As built | Why |
+|---|---|---|
+| `tests/test_slo_evaluator.py`, `tests/test_results_writer.py` | Not written | Project rule: no automated tests unless asked. Verified with GuideLLM mock server + real-GPU smoke. |
+| GuideLLM CLI flags | Scenario file (`guidellm run -c scenario.json`) | 0.8.1 CLI flags differ from the plan; one JSON spec is reproducible and saved per run. |
+| `python bench/run.py` | `python -m bench.run` | Package imports. |
+| W1-W3 only | W1-W5 builders | W3/W5 share the W2 file builder. |
+| GuideLLM warm-up | Own warm-up (20 generic requests) | Must not prime the prefix cache. |
+| — | `--launch`, `--server-log`, `--reps`, `--tag`, `--json-schema`, `--mode offline` | Needed by MS4 sweeps. |
+| — | W2 outputs scored against gold in every run | Accuracy and latency from the same requests (E2.5, E2.7, E2.8). |
+| Venv on `/mnt/d` | Optional WSL-native venv (`~/.venvs/hands-on-vllm`) used by `bench/session.sh` | Importing vLLM over 9P added ~4.7 min to each server start. |
+
+Acceptance: `B2-sync-r1-smoke` (real GPU, launched by the harness) produced a complete run folder; `make aggregate` prints the tidy table.
+The full smoke took longer than 2 min only because of server startup (462 s cold, from `/mnt/d`); the benchmark itself ran 56 s.

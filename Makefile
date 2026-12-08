@@ -1,4 +1,4 @@
-.PHONY: help setup check lint format test serve bench data report env-report smoke clean
+.PHONY: help setup check lint format test serve bench aggregate naive-server data report env-report smoke clean
 
 # Cross-platform venv isolation: if Windows created .venv/Scripts, use .venv-linux under Linux/WSL
 ifeq ($(OS),Windows_NT)
@@ -27,9 +27,11 @@ help:
 	@echo "  make env-report  Probe hardware/stack and refresh docs/environment.md"
 	@echo "  make serve       Start vLLM serving engine (requires CONFIG=<path>)"
 	@echo "  make smoke       Run smoke test client against running vLLM server"
-	@echo "  make bench       Run benchmark harness (requires EXP=<id>)"
+	@echo "  make bench       Run benchmark harness (EXP=<id> [SMOKE=1] [LEVELS=sync,conc4] [LAUNCH=1] [REP=1] [WORKLOAD=W1] [MODE=offline] [CONFIG=...])"
+	@echo "  make aggregate   Print one table of all run summaries (AGG_ARGS='--exp B2 --csv out.csv')"
 	@echo "  make data        Generate synthetic travel documents"
-	@echo "  make report      Generate analysis charts and summary report"
+	@echo "  make report      Regenerate docs/charts/*.png from stored results"
+	@echo "  make naive-server  Start the B1 Transformers baseline on port 8001"
 	@echo "  make clean       Remove temporary caches and build artifacts"
 
 setup:
@@ -62,18 +64,27 @@ SMOKE_REQUESTS ?= 100
 smoke:
 	uv run python -m scripts.smoke_test --url http://localhost:8000 --model $(SMOKE_MODEL) --num-requests $(SMOKE_REQUESTS)
 
+SEED ?= 42
+REP ?= 1
 bench:
 ifndef EXP
-	$(error EXP is required. Usage: make bench EXP=B2)
+	$(error EXP is required. Usage: make bench EXP=B2 [SMOKE=1] [LAUNCH=1])
 endif
-	uv run python -m bench.run --exp $(EXP)
+	uv run python -m bench.run --exp $(EXP) --seed $(SEED) --repetition $(REP) --out bench/results \
+	  $(if $(SMOKE),--smoke) $(if $(LAUNCH),--launch) $(if $(LEVELS),--levels $(LEVELS)) \
+	  $(if $(WORKLOAD),--workload $(WORKLOAD)) $(if $(MODE),--mode $(MODE)) $(if $(CONFIG),--config $(CONFIG))
 
-SEED ?= 42
+aggregate:
+	uv run python -m analysis.aggregate --results-dir bench/results $(AGG_ARGS)
+
 data:
 	uv run python -m data.generator --seed $(SEED) --out data/generated/ --num-calibration 256 --num-dev 50 --num-test 150
 
 report:
-	uv run python -m analysis.generate_report
+	uv run --group analysis python -m analysis.charts --results-dir bench/results --output-dir docs/charts
+
+naive-server:
+	uv run python -m bench.naive_server --model Qwen/Qwen3-1.7B --port 8001
 
 clean:
 	rm -rf .pytest_cache .ruff_cache build dist *.egg-info

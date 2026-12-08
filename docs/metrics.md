@@ -40,3 +40,27 @@
 | **Micro F1** | 0–1 | F1 over all slots | Regression ≤ 2 pts (G1) |
 | **Exact match** | % | Docs with all fields correct | Diagnostic |
 | **Recovery** | % | Quantized score / FP16 reference (Q0) | ≥ 95% |
+
+## 4. Harness Field Mapping (MS3)
+
+GuideLLM 0.8.1 JSON report → `requests.jsonl` / `summary.json` (see `bench/guidellm_runner.py`).
+
+| Harness field | GuideLLM 0.8.1 per-request field | Notes |
+|---|---|---|
+| `ttft_ms` | `time_to_first_token_ms` | |
+| `itl_ms` | `inter_token_latency_ms` | = (e2e − ttft) / (out − 1), checked by hand |
+| `e2e_s` | `request_latency` | |
+| `input_tokens` / `output_tokens` | `prompt_tokens` / `output_tokens` | |
+| `send_time`, `first_token_time`, `last_token_time` | `request_start_time`, `info.timings.first_token_iteration`, `info.timings.last_token_iteration` | ISO UTC |
+| `status` | bucket `successful` / `errored` / `incomplete` | incomplete = cut by the time limit; excluded from the summary |
+| `outputs.jsonl` (W2 only) | `output` + user message from `request_args` | scored with `data/scorer.py` |
+
+| `summary.json` field | Source |
+|---|---|
+| `ttft_*`, `itl_*`, `e2e_*` p50/p95/p99 | per-request records, linear-interpolated percentiles |
+| `goodput_rps` | requests passing **all** SLO deadlines ÷ GuideLLM benchmark `duration` |
+| `slo_pass` | p95 TTFT/ITL/E2E within SLO v1 and error rate < 1% |
+| `peak_vram_mib`, `mean_gpu_util_pct` | `gpu.csv` (nvidia-smi, 1 s) |
+| `peak_kv_usage_pct`, `peak_running`, `peak_waiting`, `waiting_slope_per_s` | `metrics_timeseries.csv` (gauges polled each 1 s) |
+| `preemptions`, `prefix_cache_hit_rate`, `spec_acceptance_rate`, `spec_mean_accepted_len`, `mean_queue_time_ms` | `/metrics` counter diff, `metrics_snapshot.json` (before/after) |
+| `json_validity_pct`, `schema_validity_pct`, `micro_f1`, `exact_match_pct`, `fenced_pct` | W2 outputs vs gold labels |

@@ -23,7 +23,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/b2_vllm_defaults.yaml"
+    config: "configs/serve/b2.yaml"
     workload: "W1"
     load_profile: "synchronous + concurrent 1-16"
     primary_metrics: ["ttft", "itl", "output_tokens_per_s", "kv_capacity"]
@@ -37,7 +37,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/m1_memory_sweep.yaml"
+    config: "configs/serve/m1_u080_l4096.yaml"
     workload: "W1, W4"
     load_profile: "startup + synchronous"
     primary_metrics: ["kv_capacity", "reported_max_concurrency", "peak_vram", "startup_success"]
@@ -51,7 +51,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_1_max_num_seqs.yaml"
+    config: "configs/serve/e2_1_mns16.yaml"
     workload: "W1"
     load_profile: "concurrent sweep"
     primary_metrics: ["output_tokens_per_s", "p95_ttft", "preemptions", "kv_cache_usage"]
@@ -65,7 +65,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_2_prefix_caching.yaml"
+    config: "configs/serve/e2_2_apc_on.yaml"
     workload: "W3"
     load_profile: "constant rate"
     primary_metrics: ["p95_ttft", "request_throughput", "prefix_cache_hit_rate"]
@@ -79,7 +79,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_3_chunked_prefill.yaml"
+    config: "configs/serve/e2_3_chunked_mbt2048.yaml"
     workload: "W5"
     load_profile: "Poisson"
     primary_metrics: ["p99_itl", "p95_ttft"]
@@ -93,7 +93,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_4_cuda_graphs.yaml"
+    config: "configs/serve/e2_4_eager.yaml"
     workload: "W1"
     load_profile: "synchronous + concurrent 4"
     primary_metrics: ["itl", "peak_vram", "cold_start_time"]
@@ -107,7 +107,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_5_structured_outputs.yaml"
+    config: "configs/serve/b2.yaml"
     workload: "W2, A1"
     load_profile: "concurrent 4"
     primary_metrics: ["json_validity", "field_f1", "e2e_latency"]
@@ -121,7 +121,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_7_spec_decode.yaml"
+    config: "configs/serve/e2_7_ngram.yaml"
     workload: "W1, W2"
     load_profile: "synchronous + concurrent 1-8"
     primary_metrics: ["itl", "e2e_latency", "acceptance_rate", "output_tokens_per_s"]
@@ -135,7 +135,7 @@ experiments:
     hardware: "2060_super"
     model: "Qwen/Qwen3-1.7B"
     precision: "fp16"
-    config: "configs/serve/e2_8_offline_batch.yaml"
+    config: "configs/serve/b2.yaml"
     workload: "W2"
     load_profile: "offline batch vs max-concurrency online"
     primary_metrics: ["docs_per_s", "output_tokens_per_s", "total_wall_time"]

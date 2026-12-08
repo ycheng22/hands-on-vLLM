@@ -74,6 +74,12 @@ def main() -> None:
     sys.stdout.flush()
 
     env = os.environ.copy()
+    # Run the `vllm` entry point of this interpreter's venv even when it is not activated.
+    venv_bin = str(Path(sys.executable).parent)
+    env["PATH"] = venv_bin + os.pathsep + env.get("PATH", "")
+    local_vllm = Path(venv_bin) / "vllm"
+    if local_vllm.exists():
+        cmd[0] = str(local_vllm)
     env["PYTHONUNBUFFERED"] = "1"
     env["HF_HOME"] = str(hf_home)
 

@@ -34,9 +34,12 @@ ENV/
 *.pem
 *.key
 
-# Benchmarking results & local checkpoints
-bench/results/*
-!bench/results/.gitkeep
+# Benchmarking results: commit small evidence files (manifest, summary, requests,
+# outputs, gpu/metrics csv, scenario); ignore bulky or regenerable ones.
+bench/results/**/guidellm.json
+bench/results/**/workload.jsonl
+bench/results/**/*.log
+bench/results/**/agg*.csv
 models/
 checkpoints/
 
