@@ -74,14 +74,15 @@ Not run: E2.9 multi-LoRA, Q2 W8A8, Q3 AWQ, S1 7B (optional/extension). See [repo
 ```bash
 git clone https://github.com/ycheng22/hands-on-vLLM.git && cd hands-on-vLLM
 cp .env.example .env          # set HF_HOME (models are cached there, never re-downloaded)
-make setup                    # uv sync --all-groups
-make check                    # ruff + pytest (CPU only)
+uv sync                       # CPU-only: enough for check + report
+make check                    # ruff + pytest (15 tests, no GPU)
 make report                   # regenerate every chart in docs/charts/ from stored results
 ```
 
-Serve and query (GPU):
+Serve and query (GPU, inside WSL2):
 
 ```bash
+make setup                                     # uv sync --all-groups: vLLM, GuideLLM, lm-eval, LLM Compressor
 make quantize                                  # once: GPTQ W4A16 of Qwen3-4B (~15 min on the 2060)
 make serve CONFIG=configs/serve/l1.yaml        # production config, :8000
 make app                                       # FastAPI /extract, :8080

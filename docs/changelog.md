@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.0.0-core] - 2026-12-08 (Milestone MS7)
+
+### Added
+- README rewrite: headline chart, key results with run_ids, experiments table, quick start (CPU path + GPU path).
+- `docs/charts/headline.png` (`analysis/charts.py --charts headline`, part of `make report`).
+- Report summary and sections 4–6; `docs/resume_bullets.md`.
+- Blog drafts `docs/blog/post-1..4`, Post 5 skeleton (waits for C1/C3).
+- `make demo`; MIT `LICENSE`.
+
+### Verified
+- Fresh clone: `uv sync`, `make check` (15 tests), `make report` (12 charts).
 ## [0.6.0] - 2026-12-08 (Milestone MS6)
 
 ### Added

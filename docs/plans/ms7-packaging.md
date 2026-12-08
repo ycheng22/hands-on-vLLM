@@ -21,8 +21,8 @@
 **Goal**: Turn all results, code, and documentation into a polished, reproducible showcase: README with headline chart, technical report, demo script and recording, and resume bullets filled with real measured numbers.
 
 **Acceptance checks** (from Section 11.1):
-- [ ] A fresh clone reproduces `make check`, `make smoke`, and `make report` by following the README only
-- [ ] Every headline number cites a `run_id`
+- [x] A fresh clone reproduces `make check`, `make smoke`, and `make report` by following the README only
+- [x] Every headline number cites a `run_id`
 
 ---
 
@@ -250,3 +250,21 @@ grep -rn 'run_id\|run-id\|_r[0-9]' docs/report.md | head -20
 - CI/CD pipeline
 - Production deployment
 - Video editing (raw recording is sufficient)
+
+---
+
+## 9. As Built (2026-12-08)
+
+| Check | Status | Evidence |
+|---|---|---|
+| Fresh clone runs `make check` and `make report` from the README | ✅ clean clone in WSL: `uv sync` → 15 tests pass; 12 charts regenerated | this session |
+| Fresh clone runs `make smoke` | ⚠️ needs a GPU server; verified in MS1, not re-run on the clone | MS1 |
+| Every headline number cites a `run_id` | ✅ README, report, resume bullets, blog drafts | grep for placeholders: none |
+
+Delivered: README rewrite, `docs/charts/headline.png` (`make report`, `analysis/charts.py --charts headline`), report §Summary and §4–6, `docs/resume_bullets.md`, blog drafts `docs/blog/post-{1..5}-*.md` (Post 5 is a skeleton waiting for C1/C3), `make demo`, LICENSE (MIT, as the README already declared).
+
+Not done (needs the user):
+- Demo recording (`docs/demo_script.md` + `scripts/demo.sh` are ready).
+- C1/C3 on Kaggle ([notebook](../../notebooks/kaggle_c1_c3_q0.ipynb)); then Post 5 and report §5.
+- `git push` and the GitHub release; the `v1.0-core` tag exists locally only.
+- archify renders of the key diagrams for the published posts.

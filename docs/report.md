@@ -9,6 +9,10 @@ The report follows the [blog series](./blog/outline.md). Each chapter collects i
 
 **Question:** How much real traffic can one 8 GB consumer GPU serve under production SLOs, and what does each vLLM feature buy?
 
+**Summary.** vLLM serves 32× the throughput of a naive Transformers server on the same card (`B1/B2-conc16`). Every engine feature is priced in KV-cache tokens, and the workload-specific ones (prefix caching, JSON schemas) win most. Qwen3-4B quantized to W4A16 keeps 98.7% of FP16 extraction F1 and beats the 1.7B FP16 model in less weight memory (`eval/results/{Q1,Q0,B2}`). In production config, the card meets SLO v1 at 0.42 req/s over 2-minute Poisson windows and 0.35 req/s for steady traffic; 10 minutes of bursty traffic at 0.36 req/s breaks it (`L1-*`). A committed perf gate blocks a one-flag regression (G1).
+
+![Headline](charts/headline.png)
+
 ```mermaid
 flowchart LR
     A["1 · Why vLLM"] --> B["2 · Tuning the engine"] --> C["3 · 4B in 8 GB"] --> D["4 · Benchmark → service"] --> E["5 · Scaling out"]
