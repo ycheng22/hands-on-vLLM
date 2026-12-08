@@ -22,6 +22,16 @@
 
 📄 [Technical report](docs/report.md) · 🧪 [Experiment notes](docs/experiments/README.md) · ✍️ [Blog series](docs/blog/outline.md) · 🎬 [Demo script](docs/demo_script.md)
 
+### Demo
+
+`bash scripts/demo.sh` on the 2060 Super: start vLLM, start `/extract`, send one unseen document, read the metrics.
+
+![Terminal demo: vLLM start, /extract on an unseen document, metrics](docs/demo/demo.gif)
+
+| `/extract` in the browser | Chat |
+|---|---|
+| ![Extract tab: car-rental text to JSON in 2.1 s, 1 attempt](docs/demo/ui_extract.png) | ![Chat tab](docs/demo/ui_chat.png) |
+
 ## The question
 
 **How much real traffic can one 8 GB consumer GPU serve under production SLOs, and what does each vLLM feature buy?**
@@ -116,7 +126,8 @@ docs/           report, experiment notes, blog outline, plans, compatibility log
 - [x] **MS5** Quantization & accuracy (Q0, Q1)
 - [x] **MS6** Capacity, service & observability (L1, G1, `/extract`)
 - [x] **MS7** Packaging (README, report, headline chart, demo script)
-- [ ] Post 5: C1/C3 on Kaggle · blog drafts · demo recording
+- [x] Demo recording ([docs/demo/](docs/demo/))
+- [ ] Post 5: C1/C3 on Kaggle
 
 ## Acknowledgments
 

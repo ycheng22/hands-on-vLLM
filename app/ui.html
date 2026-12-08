@@ -18,7 +18,7 @@
   textarea { width:100%; min-height:160px; font:13px/1.4 ui-monospace, monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
   button.go { margin-top:8px; background:var(--accent); color:#fff; border:0; padding:8px 16px; border-radius:6px; cursor:pointer; }
   button.go:disabled { opacity:.5; cursor:wait; }
-  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; overflow:auto; font-size:13px; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; overflow:auto; font-size:13px; white-space:pre-wrap; }
   .meta { color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -54,7 +54,8 @@
     try {
       const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
-      out.textContent = JSON.stringify(r.ok ? (data.document || data.reply) : data, null, 2);
+      out.textContent = r.ok && typeof data.reply === "string" ? data.reply
+        : JSON.stringify(r.ok ? (data.document || data.reply) : data, null, 2);
       meta.textContent = `HTTP ${r.status} · ${((performance.now() - t0) / 1000).toFixed(2)} s` + (data.attempts ? ` · attempts ${data.attempts}` : "");
     } catch (e) { out.textContent = String(e); }
     btn.disabled = false;

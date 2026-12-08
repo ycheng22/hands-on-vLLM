@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -16,13 +17,19 @@ def _smi() -> str | None:
     return shutil.which("nvidia-smi") or shutil.which("nvidia-smi.exe")
 
 
+def _gpu_ids() -> list[str]:
+    """Restrict nvidia-smi to CUDA_VISIBLE_DEVICES (numeric ids), e.g. one T4 of a 2x T4 box."""
+    ids = [x.strip() for x in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")]
+    return ["-i", ",".join(ids)] if ids and all(x.isdigit() for x in ids) else []
+
+
 def vram_used_mib() -> float | None:
-    """Current VRAM use of GPU 0 (idle baseline before a run)."""
+    """Current VRAM use of the first visible GPU (idle baseline before a run)."""
     exe = _smi()
     if not exe:
         return None
     res = subprocess.run(
-        [exe, "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+        [exe, *_gpu_ids(), "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
         capture_output=True,
         text=True,
         check=False,
@@ -49,6 +56,7 @@ class GPULogger:
         self._proc = subprocess.Popen(
             [
                 exe,
+                *_gpu_ids(),
                 f"--query-gpu={QUERY}",
                 "--format=csv,noheader,nounits",
                 f"-lms={self.interval_ms}",

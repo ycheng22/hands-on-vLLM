@@ -229,13 +229,13 @@ experiments:
   - id: "C1"
     tier: "extension"
     phase: 4
-    description: "Cross-hardware: same workloads on Kaggle T4 16GB vs 2060 Super 8GB"
+    description: "Cross-hardware: B2 (1.7B FP16), L1 (4B W4A16) and 4B FP16 on a Kaggle T4 16GB vs 2060 Super 8GB"
     hardware: "kaggle_t4"
     model: "Qwen/Qwen3-4B"
-    precision: "fp16, w4a16, w8a8"
-    config: "configs/serve/c1_t4_comparison.yaml"
+    precision: "w4a16_gptq"
+    config: "configs/serve/c1_t4_q1.yaml"
     workload: "W1, W2"
-    load_profile: "sweep"
+    load_profile: "sweep + Poisson"
     primary_metrics: ["max_rate_at_slo", "kv_capacity"]
     slo_version: "v1"
     blog_post: 5

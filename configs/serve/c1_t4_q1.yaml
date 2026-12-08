@@ -1,0 +1,12 @@
+# C1: the L1 production config (Q1, Qwen3-4B W4A16 GPTQ) on one Kaggle T4 16 GB.
+# Same flags as configs/serve/l1.yaml; only the model path differs. The Kaggle driver
+# (notebooks/kaggle/run_c1_c3.py) links the uploaded Q1 dataset to /tmp/q1-w4a16.
+model: "/tmp/q1-w4a16"
+served-model-name: "Qwen/Qwen3-4B"
+dtype: "half"
+max-model-len: 4096
+gpu-memory-utilization: 0.85
+tensor-parallel-size: 1
+host: "0.0.0.0"
+port: 8000
+default-chat-template-kwargs: '{"enable_thinking": false}'

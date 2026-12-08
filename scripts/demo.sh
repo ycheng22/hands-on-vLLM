@@ -32,4 +32,4 @@ curl -s localhost:8080/metrics | grep -E "^extract_(requests|attempts)_total"
 curl -s localhost:8000/metrics | grep -E "^vllm:(num_requests_running|kv_cache_usage_perc|prefix_cache_hits_total)" | head -n 4
 
 echo "== UI: http://localhost:8080/  (Ctrl-C to stop)"
-wait "$APP_PID"
+[ -n "${DEMO_NO_WAIT:-}" ] || wait "$APP_PID"  # DEMO_NO_WAIT=1: exit after step 4 (recording)

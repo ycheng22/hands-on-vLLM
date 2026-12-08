@@ -334,6 +334,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--data-dir", default="data/generated")
     p.add_argument("--out", default="bench/results")
     p.add_argument("--registry", default="configs/experiments.yaml")
+    p.add_argument("--model", help="Override the registry model (served name), e.g. for C1")
+    p.add_argument("--precision", help="Override the registry precision label")
+    p.add_argument("--hardware", help="Override the registry hardware label (results folder)")
     p.add_argument(
         "--tag", default="", help="Suffix for run ids, e.g. 'json' -> E2.5-conc4-json-r1"
     )
@@ -342,6 +345,8 @@ def main(argv: list[str] | None = None) -> int:
     exp = load_registry(args.registry).get(args.exp)
     if exp is None:
         raise SystemExit(f"Unknown experiment '{args.exp}'")
+    overrides = {"model": args.model, "precision": args.precision, "hardware": args.hardware}
+    exp = exp.model_copy(update={k: v for k, v in overrides.items() if v})
     args.config = args.config or exp.config
     if not Path(args.config).is_file():
         raise SystemExit(f"Serving config {args.config} not found; pass --config")

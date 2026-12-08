@@ -1,0 +1,16 @@
+{
+  "id": "ycheng22/turboserve-8g-c1-c3",
+  "title": "TurboServe-8G C1 C3",
+  "code_file": "run_c1_c3.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": ["ycheng22/turboserve-8g-code", "ycheng22/qwen3-4b-w4a16-g128"],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}
