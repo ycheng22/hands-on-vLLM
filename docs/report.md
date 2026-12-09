@@ -1,15 +1,15 @@
 # TurboServe-8G: Technical Report
 
 > **Author**: ycheng22
-> **Hardware**: RTX 2060 Super 8 GB (everything measured so far) · Kaggle T4 / 2× T4 (scaling, C1/C3, pending)
+> **Hardware**: RTX 2060 Super 8 GB (MS0–MS6) · Kaggle T4 16 GB and 2× T4 (C1/C3)
 > **Models**: Qwen3-1.7B (FP16) · Qwen3-4B (quantized)
-> **Status**: MS0–MS6 measured on the local 2060 Super. C1/C3 (Kaggle) remain `TBD`. Every number cites a `run_id`.
+> **Status**: All core and extension experiments measured, except Q2 and E2.9. Every number cites a `run_id`.
 
 The report follows the [blog series](./blog/outline.md). Each chapter collects its [experiment notes](./experiments/README.md).
 
 **Question:** How much real traffic can one 8 GB consumer GPU serve under production SLOs, and what does each vLLM feature buy?
 
-**Summary.** vLLM serves 32× the throughput of a naive Transformers server on the same card (`B1/B2-conc16`). Every engine feature is priced in KV-cache tokens, and the workload-specific ones (prefix caching, JSON schemas) win most. Qwen3-4B quantized to W4A16 keeps 98.7% of FP16 extraction F1 and beats the 1.7B FP16 model in less weight memory (`eval/results/{Q1,Q0,B2}`). In production config, the card meets SLO v1 at 0.42 req/s over 2-minute Poisson windows and 0.35 req/s for steady traffic; 10 minutes of bursty traffic at 0.36 req/s breaks it (`L1-*`). A committed perf gate blocks a one-flag regression (G1).
+**Summary.** vLLM serves 32× the throughput of a naive Transformers server on the same card (`B1/B2-conc16`). Every engine feature is priced in KV-cache tokens, and the workload-specific ones (prefix caching, JSON schemas) win most. Qwen3-4B quantized to W4A16 keeps 98.7% of FP16 extraction F1 and beats the 1.7B FP16 model in less weight memory (`eval/results/{Q1,Q0,B2}`). In production config, the card meets SLO v1 at 0.42 req/s over 2-minute Poisson windows and 0.35 req/s for steady traffic; 10 minutes of bursty traffic at 0.36 req/s breaks it (`L1-*`). A committed perf gate blocks a one-flag regression (G1). A T4 with twice the memory does not serve more extraction traffic: bandwidth, not KV, sets the limit. Two T4s at FP16 (TP=2) match one T4 at 4 bits (`C1-*`, `C3-*`).
 
 ![Headline](charts/headline.png)
 
@@ -110,13 +110,24 @@ Notes: [L1](experiments/L1.md) · [G1](experiments/G1.md) · demo: [scripts/demo
 
 ## 5. Scaling Out (C1, C3)
 
-Not run yet. They need Kaggle T4s: [notebooks/kaggle_c1_c3_q0.ipynb](../notebooks/kaggle_c1_c3_q0.ipynb).
+Run on free Kaggle GPUs with the same harness, seeds and Poisson arrivals ([notebooks/kaggle/](../notebooks/kaggle/), [bench/sessions/kaggle.sh](../bench/sessions/kaggle.sh)). Rates are measured arrivals; "a/b" = reps passing SLO v1.
 
-| Setup | Max rate at SLO | Notes |
-|-------|-----------------|-------|
-| 2060 Super 8 GB | 0.42 req/s (2-min Poisson) · 0.35 smooth | `L1-*`, G1 |
-| Kaggle T4 16 GB | TBD | C1 |
-| Kaggle 2× T4, TP=2 | TBD | C3 |
+| Setup | KV pool | W1 chat | W2 extraction | run_ids |
+|---|---|---|---|---|
+| 2060 Super 8 GB · 4B W4A16 | 24,656 tok | 0.42 (4/4) · 0.50 (2/4) | **0.42 (4/4)** | `L1-*` |
+| T4 16 GB · 4B W4A16 | 60,784 tok | **0.50, 0.57 (3/3 each)** · 0.42 (2/3) ¹ | 0.35 (1/1) · 0.42 (0/3, 92.2%) | `C1-W1-*`, `C1-W2-*` |
+| T4 16 GB · 4B FP16 | 30,336 tok | fails at 0.42–0.57 (34.7–43.1%) | not run | `C1-fp16-*` |
+| 2× T4 TP=2 · 4B FP16 | 112,832 tok | 0.42–0.57 (1/1 each, 100%) | not run | `C3-tp2-*` |
+
+¹ The failing rep ran right after a 1.54 req/s overload run.
+
+![C1/C3 scale-out](charts/C1_C3_scaleout.png)
+
+- **More memory, same limit.** The T4's KV pool is 2.5× larger, but peak KV use stays at 5–21%. Its bandwidth is lower (320 vs 448 GB/s spec), so decode is ~1.5× slower (W2 ITL p50 32 vs 21 ms at 0.42 req/s). Extraction misses the 8 s E2E target, while chat passes higher because its p95 TTFT is lower (143–181 vs 491–564 ms at 0.50).
+- **TP=2 is a bandwidth multiplier.** Single-stream ITL 40.8 → 20.9 ms; 205 → 375 output tok/s at 16 streams. Two T4s at FP16 reach the same chat rate as one T4 at 4 bits.
+- **FP16 accuracy cross-check:** F1 0.854 on one T4, no offload (`eval/results/Q0-t4`), vs 0.855 for local Q0. Q1's 98.7% recovery holds.
+
+Notes: [C1](experiments/C1.md) · [C3](experiments/C3.md).
 
 ## 6. Lessons & Limitations
 
@@ -126,11 +137,13 @@ Not run yet. They need Kaggle T4s: [notebooks/kaggle_c1_c3_q0.ipynb](../notebook
 3. **4-bit 4B beats 16-bit 1.7B** at 98.7% of FP16 extraction F1, in the same weight memory.
 4. **Quote capacity with its arrival pattern and window.** 0.42 req/s over 2 minutes, < 0.36 over 10.
 5. **Gate latency and accuracy together.** The eager regression kept TTFT and F1 and still broke the SLO.
+6. **Find the binding resource before buying hardware.** The 8 GB card was bandwidth-bound, not KV-bound, so a 16 GB T4 served less extraction traffic. TP=2 or 4-bit weights fix bandwidth; more memory does not.
 
 **Limitations**
 - One GPU, one model family (Qwen3), one synthetic extraction task. Absolute numbers will not transfer; the method will.
 - WSL2 with a Windows desktop on the same card: ~1 GiB less VRAM than a headless Linux box.
 - GuideLLM 0.8.1's Poisson offered 1.4–1.7× the nominal rate; rates are measured arrivals. Mostly one rep per sweep point; 3 extra reps only around the knee.
-- Q0 ran locally with CPU offload, not on Kaggle. Its latency is not a fair FP16 baseline; its accuracy is.
+- Q0 ran locally with CPU offload. Its latency is not a fair FP16 baseline; its accuracy is, and the T4 cross-check agrees (0.854 vs 0.855).
 - IFEval recovery is 91.8% on the first 100 prompts (±4.6 s.e.), below the 95% gate. GSM8K went up.
-- Not run: Q2 W8A8, E2.9 multi-LoRA, C1/C3 (Kaggle), Grafana dashboard verification.
+- C1/C3 sweeps are mostly single reps; C3 has one rep per level and no W2 run.
+- Not run: Q2 W8A8, E2.9 multi-LoRA, Grafana dashboard verification.

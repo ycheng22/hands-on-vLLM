@@ -265,6 +265,6 @@ Delivered: README rewrite, `docs/charts/headline.png` (`make report`, `analysis/
 
 Not done (needs the user):
 - Demo recording (`docs/demo_script.md` + `scripts/demo.sh` are ready).
-- C1/C3 on Kaggle ([notebook](../../notebooks/kaggle_c1_c3_q0.ipynb)); then Post 5 and report §5.
+- ~~C1/C3 on Kaggle; then Post 5 and report §5.~~ Done 2026-12-09 via [notebooks/kaggle/](../../notebooks/kaggle/) (the original notebook cloned GitHub, which lacked this branch).
 - `git push` and the GitHub release; the `v1.0-core` tag exists locally only.
 - archify renders of the key diagrams for the published posts.

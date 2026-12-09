@@ -50,5 +50,5 @@ flowchart LR
 | S1 | 3 | [S1.md](S1.md) | ☐ |
 | L1 | 4 | [L1.md](L1.md) | ☑ |
 | G1 | 4 | [G1.md](G1.md) | ☑ |
-| C1 | 5 | [C1.md](C1.md) | ☐ |
-| C3 | 5 | [C3.md](C3.md) | ☐ |
+| C1 | 5 | [C1.md](C1.md) | ☑ |
+| C3 | 5 | [C3.md](C3.md) | ☑ |

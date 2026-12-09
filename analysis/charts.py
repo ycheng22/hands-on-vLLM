@@ -624,6 +624,66 @@ def chart_headline(runs: list[dict], out: Path) -> list[Path]:
     return [save(fig, out, "headline")]
 
 
+# Post 5: (experiment, variant prefix, workload) -> series label. Same seeded Poisson arrivals
+# on every setup, so the x values line up across hardware.
+SCALEOUT_SERIES = [
+    ("L1", "W", "2060 Super 8 GB · 4B W4A16"),
+    ("C1", "W", "T4 16 GB · 4B W4A16"),
+    ("C1", "fp16", "T4 16 GB · 4B FP16"),
+    ("C3", "tp2", "2x T4, TP=2 · 4B FP16"),
+]
+
+
+def _arrival(r: dict) -> float | None:
+    if not r.get("measured_duration_s"):
+        return None
+    sent = r["requests_total"] + (r.get("requests_incomplete") or 0)
+    return round(sent / r["measured_duration_s"], 2)
+
+
+def chart_scaleout(runs: list[dict], out: Path) -> list[Path]:
+    """Post 5: SLO attainment vs measured arrival rate, per setup, chat (W1) and extraction (W2)."""
+    panels = {"W1": "W1 chat (TTFT 0.5 s, ITL 60 ms, E2E 16 s)", "W2": "W2 extraction (E2E 8 s)"}
+    pts: dict[tuple[str, str], dict[float, list[float]]] = defaultdict(lambda: defaultdict(list))
+    for r in runs:
+        variant = str(r.get("variant", ""))
+        if "long" in variant or not str(r.get("load_level", "")).startswith("poisson"):
+            continue
+        for exp, prefix, label in SCALEOUT_SERIES:
+            if r.get("experiment_id") == exp and variant.startswith(prefix):
+                x = _arrival(r)
+                if x is not None and r.get("slo_attainment_pct") is not None:
+                    pts[(r["workload"], label)][x].append(r["slo_attainment_pct"])
+    if not any(k[0] == "W1" for k in pts):
+        return []
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
+    for ax, (wl, title) in zip(axes, panels.items(), strict=True):
+        for i, (_, _, label) in enumerate(SCALEOUT_SERIES):
+            series = pts.get((wl, label))
+            if not series:
+                continue
+            xs = sorted(series)
+            ys = [statistics.mean(series[x]) for x in xs]
+            ax.plot(xs, ys, marker="o", lw=2, ms=6, color=COLORS[i], label=label)
+        ax.axhline(95, ls="--", color=MUTED, lw=1)
+        ax.text(
+            ax.get_xlim()[1],
+            95.5,
+            "SLO pass: 95%",
+            ha="right",
+            va="bottom",
+            fontsize=8,
+            color="#4b5563",
+        )
+        ax.set_title(title)
+        ax.set_xlabel("Measured arrival rate (req/s, Poisson, 2-min windows)")
+    axes[0].set_ylabel("Requests meeting SLO v1 (%)")
+    axes[0].set_ylim(0, 103)
+    axes[0].legend(loc="lower left", fontsize=8, frameon=False)
+    fig.suptitle("C1/C3: what more hardware buys (mean over reps; runs L1-*, C1-*, C3-tp2-*)")
+    return [save(fig, out, "C1_C3_scaleout")]
+
+
 QUANT_VARIANTS_IDS = [exp for exp, _ in QUANT_VARIANTS]
 
 
@@ -640,6 +700,7 @@ CHARTS: dict[str, Callable[[list[dict], Path], list[Path]]] = {
     "cuda_graphs": chart_cuda_graphs,
     "offline": chart_offline,
     "capacity": chart_capacity,
+    "scaleout": chart_scaleout,
 }
 
 

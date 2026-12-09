@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "name": "C1-W1-poisson0.5-r1"
+  },
+  "spec": {
+    "backend": {
+      "kind": "openai_http",
+      "target": "http://localhost:8000",
+      "model": "Qwen/Qwen3-4B",
+      "request_format": "/v1/chat/completions",
+      "stream": true,
+      "extras": {
+        "body": {
+          "temperature": 0.0,
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      }
+    },
+    "profile": {
+      "kind": "poisson",
+      "rate": [
+        0.5
+      ]
+    },
+    "constraints": [
+      {
+        "kind": "max_requests",
+        "count": 1000
+      },
+      {
+        "kind": "max_duration",
+        "seconds": 120
+      }
+    ],
+    "tokenizer": {
+      "kind": "hf_auto",
+      "model": "Qwen/Qwen3-4B"
+    },
+    "data": [
+      {
+        "kind": "synthetic_text",
+        "prompt_tokens": 256,
+        "output_tokens": 256
+      }
+    ],
+    "seed": {
+      "kind": "static",
+      "value": 42
+    },
+    "outputs": [
+      {
+        "kind": "json",
+        "path": "bench/results/kaggle_t4/2026-12-09/C1-W1-poisson0.5-r1/guidellm.json"
+      }
+    ]
+  }
+}

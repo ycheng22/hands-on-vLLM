@@ -67,7 +67,9 @@ flowchart LR
 - **Question:** How do 16 GB and two GPUs change the picture?
 - **Experiments:** C1 (2060 Super 8 GB vs Kaggle T4 16 GB) · C3 (tensor parallel TP=2 on 2× T4)
 - **Concepts:** memory- vs compute-bound decode, tensor-parallel sharding, all-reduce cost over PCIe
-- **Headline chart:** max rate at SLO across the 3 setups
+- **Headline chart:** SLO attainment vs arrival rate per setup (`docs/charts/C1_C3_scaleout.png`)
+- **Numbers:** T4 16 GB gets 2.5× the KV pool (60,784 vs 24,656 tok) but extraction fails at 0.42 req/s on every rep (92.2%) where the 2060 Super passes 4/4; ITL p50 32 vs 21 ms (`C1-W2-poisson0.25-r*`) · chat improves to 0.57 req/s (3/3) · FP16 4B on one T4 fails chat everywhere (ITL p95 85–93 ms) · TP=2 halves ITL (40.8 → 20.9 ms) and passes chat at 0.57, matching 4-bit on one T4 (`C3-tp2-*`) · FP16 F1 0.854 on T4 confirms the Q0 reference
+- **Hook:** "The bigger card served less. Twice the memory bought a KV pool nobody used; half the bandwidth cost the extraction SLO."
 - **Diagrams:** TP=2 layer sharding + all-reduce
 - **Closing:** Lessons that transfer to any GPU; link to the reproducible Kaggle notebook.
 

@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.1.0] - 2026-12-09 (Post 5: C1/C3 on Kaggle, demo)
+
+### Added
+- C1 (Kaggle T4 16 GB) and C3 (2× T4, TP=2) results: `bench/results/kaggle_t4`, `bench/results/kaggle_2xt4`, `eval/results/Q0-t4{,-free}`; notes `docs/experiments/C1.md`, `C3.md`; chart `docs/charts/C1_C3_scaleout.png`.
+- Kaggle script kernel `notebooks/kaggle/` + `bench/sessions/kaggle.sh`; code and the Q1 checkpoint as private Kaggle datasets. Replaces `notebooks/kaggle_c1_c3_q0.ipynb` (it cloned GitHub, which lacked this branch).
+- `bench/run.py --model/--precision/--hardware`; `bench/gpu_logger.py` honours `CUDA_VISIBLE_DEVICES`.
+- Demo recording: `docs/demo/` (GIF, asciinema cast, UI screenshots), `scripts/record_demo.py`.
+- Post 5 draft; report §5 and lessons; README key result and hardware row.
+
+### Fixed
+- `app/ui.html`: output wraps; chat replies shown as text, not a JSON string.
+- Post 5 cited 20,304 KV tokens for L1; L1 runs had 24,656 (20,304 was the MS5 Q1 start).
+
+---
+
 ## [1.0.0-core] - 2026-12-08 (Milestone MS7)
 
 ### Added

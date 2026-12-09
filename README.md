@@ -17,6 +17,7 @@
 | **4B in 8 GB** | Qwen3-4B W4A16 GPTQ: extraction F1 **0.844**, **98.7%** of FP16 (0.855); beats 1.7B FP16 (0.678) in the same weight memory | `eval/results/{Q1,Q0,B2}` |
 | **Capacity** | **0.42 req/s** meets SLO v1 on every 2-minute Poisson rep (8/8). Steady 0.35 req/s: 100% | `L1-*-poisson0.25-*`, G1 baseline |
 | **Bursts matter** | 10-minute Poisson at 0.36 req/s fails (83.2% in SLO); misses cluster in one burst | `L1-W2-long-poisson0.25-r1` |
+| **More hardware** | Kaggle T4 16 GB: 2.5× the KV pool, yet extraction fails at 0.42 req/s (decode 1.5× slower). 2× T4 TP=2 halves ITL; 2× T4 FP16 ≈ 1× T4 4-bit | `C1-*`, `C3-tp2-*` |
 | **Regression gate** | `make perf-check` passes 7/7 on the production config and blocks `--enforce-eager` (p95 E2E 4.1 → 12.3 s) | [G1](docs/experiments/G1.md) |
 | **`/extract` service** | 20/20 schema-valid on the first try, p95 7.0 s, F1 0.822 | `eval/results/extract_service` |
 
@@ -45,7 +46,7 @@ A run passes when ≥ 95% of requests meet every target ([bench/config.py](bench
 
 ```mermaid
 flowchart LR
-    P1["1 · Why vLLM?<br/>32× naive"] --> P2["2 · Tuning<br/>every knob costs KV"] --> P3["3 · 4B in 8 GB<br/>98.7% at 4 bits"] --> P4["4 · Service<br/>0.42 req/s at SLO"] --> P5["5 · Scaling out<br/>(Kaggle, pending)"]
+    P1["1 · Why vLLM?<br/>32× naive"] --> P2["2 · Tuning<br/>every knob costs KV"] --> P3["3 · 4B in 8 GB<br/>98.7% at 4 bits"] --> P4["4 · Service<br/>0.42 req/s at SLO"] --> P5["5 · Scaling out<br/>bandwidth, not memory"]
 ```
 
 ## Hardware
@@ -56,6 +57,7 @@ flowchart LR
 | CPU / RAM | Intel i7-10700 · 48 GB |
 | OS | Windows 11 + WSL2 Ubuntu 24.04 |
 | Stack | vLLM 0.32.0 (V1) · torch 2.13 · GuideLLM 0.8.1 · LLM Compressor 0.15.0 · lm-eval |
+| Scale-out (Post 5) | Kaggle free tier: Tesla T4 16 GB and 2× T4 (PCIe), same stack ([notebooks/kaggle/](notebooks/kaggle/)) |
 
 ## Experiments
 
@@ -73,7 +75,7 @@ flowchart LR
 | 3 | Q0 / Q1 | 4B at 4 bits | F1 0.844 vs 0.855 FP16 (98.7%) | [Q0](docs/experiments/Q0.md) · [Q1](docs/experiments/Q1.md) |
 | 4 | L1 | Max rate at SLO | 0.42 req/s (2-min), < 0.36 sustained Poisson | [L1](docs/experiments/L1.md) |
 | 4 | G1 | CI regression gate | catches a one-flag regression | [G1](docs/experiments/G1.md) |
-| 5 | C1 / C3 | T4 16 GB, 2× T4 TP=2 | not run yet ([Kaggle notebook](notebooks/kaggle_c1_c3_q0.ipynb)) | — |
+| 5 | C1 / C3 | T4 16 GB, 2× T4 TP=2 | T4: 2.5× KV, but extraction fails at 0.42 req/s (ITL 1.5× slower). TP=2 halves ITL; 2× T4 FP16 ≈ 1× T4 4-bit | [C1](docs/experiments/C1.md) · [C3](docs/experiments/C3.md) |
 
 Not run: E2.9 multi-LoRA, Q2 W8A8, Q3 AWQ, S1 7B (optional/extension). See [report §6](docs/report.md#6-lessons--limitations) for limitations.
 
@@ -127,7 +129,7 @@ docs/           report, experiment notes, blog outline, plans, compatibility log
 - [x] **MS6** Capacity, service & observability (L1, G1, `/extract`)
 - [x] **MS7** Packaging (README, report, headline chart, demo script)
 - [x] Demo recording ([docs/demo/](docs/demo/))
-- [ ] Post 5: C1/C3 on Kaggle
+- [x] C1/C3 on Kaggle T4 / 2× T4 ([notebooks/kaggle/](notebooks/kaggle/))
 
 ## Acknowledgments
 
