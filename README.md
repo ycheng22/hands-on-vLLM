@@ -103,7 +103,7 @@ make perf-check                                # G1 gate vs bench/baselines/g1.j
 bash scripts/demo.sh                           # all of the above, end to end
 ```
 
-Benchmarks: `make bench EXP=<ID> LAUNCH=1` starts the config from [configs/experiments.yaml](configs/experiments.yaml), drives GuideLLM, and writes `bench/results/<hardware>/<date>/<run_id>/`. Full stack with Prometheus + Grafana: `make up` (Docker; not verified on this machine).
+Benchmarks: `make bench EXP=<ID> LAUNCH=1` starts the config from [configs/experiments.yaml](configs/experiments.yaml), drives GuideLLM, and writes `bench/results/<hardware>/<date>/<run_id>/`. Full stack with Prometheus + Grafana: `make up` (Docker; vLLM runs natively in WSL). Verified: [docs/demo/prometheus_panels.png](docs/demo/prometheus_panels.png).
 
 ## Repository structure
 

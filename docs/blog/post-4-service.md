@@ -1,6 +1,6 @@
 # From benchmark to service
 
-*One 8 GB GPU, Real Traffic — part 4 of 5 · draft*
+*One 8 GB GPU, Real Traffic — part 4 of 5*
 
 **How many users can it serve? It depends on how bursty they are.** The same card passes at 0.42 req/s for 2 minutes and fails at 0.36 req/s for 10.
 
@@ -33,7 +33,7 @@ Then I ran extraction for 10 minutes at 0.36 req/s, *below* the passing rate. It
 | Sent | 39 | 12 | 11 | 7 | **46** | **33** | 25 | 12 | 19 | 11 |
 | Missed SLO | 0 | 0 | 0 | 0 | **15** | **13** | 2 | 0 | 6 | 1 |
 
-The misses sit in one burst: 79 requests in minutes 5–6, on top of work already running. During it the KV cache was ~20% used and nothing waited in the queue. The engine admitted everyone and sliced the same decode throughput across 19 sequences. Every token slowed down, and long JSON outputs crossed 8 s.
+The misses sit in one burst: 79 requests in minutes 5–6, on top of work already running. During it the KV cache was ~20% used and nothing waited in the queue. The engine admitted everyone and sliced the same decode throughput across 19 sequences. Every token slowed down, and long JSON outputs crossed 8 s. Part 5 pins down which resource ran out.
 
 ```mermaid
 flowchart LR
@@ -64,6 +64,12 @@ flowchart LR
 
 `/extract` takes a document and returns schema-valid JSON. On 20 dev documents: 20/20 HTTP 200, 100% valid on the first attempt, p50 3.35 s, p95 7.0 s, F1 0.822 (`eval/results/extract_service`).
 
+![/extract in the browser](../demo/ui_extract.png)
+
+`make up` runs the app, Prometheus and Grafana in Docker next to vLLM. The dashboard tracks the gauges that predict a breach: running vs waiting requests, KV usage, and ITL. Here it is under 80 requests through the containerized app:
+
+![Dashboard queries from Prometheus](../demo/prometheus_panels.png)
+
 ## 4 · A gate that blocks bad configs
 
 `make perf-check` replays 2 minutes of extraction at a constant 0.35 req/s, scores 50 dev documents, and compares 7 numbers with a committed baseline: p95 TTFT and E2E (≤ +20%), goodput (≥ −10%), F1 (≥ −0.02), JSON validity, error rate and SLO attainment.
@@ -87,3 +93,6 @@ I tested it by adding one flag, `--enforce-eager`:
 3. Gate on E2E, goodput and accuracy, not just TTFT.
 
 **Next:** this is the ceiling for one 8 GB card. What would 16 GB, or two GPUs, buy? → *Part 5: Scaling out.*
+
+---
+*Series:* [1 · Why vLLM?](post-1-why-vllm.md) · [2 · Tuning the engine](post-2-tuning.md) · [3 · 4B in 8 GB](post-3-4b-in-8gb.md) · **4 · From benchmark to service** · [5 · Scaling out](post-5-scaling-out.md) · [code and data](../../README.md)

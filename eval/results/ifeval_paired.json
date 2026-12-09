@@ -1,0 +1,84 @@
+{
+  "ifeval": {
+    "n": 100,
+    "q0": 73,
+    "q1": 67,
+    "both_pass": 64,
+    "lost": 9,
+    "gained": 3,
+    "mcnemar_p": 0.146,
+    "lost_ids": [
+      1,
+      6,
+      30,
+      39,
+      40,
+      52,
+      66,
+      91,
+      93
+    ],
+    "gained_ids": [
+      48,
+      62,
+      73
+    ],
+    "q1_failed_instructions_on_lost": {
+      "change_case:english_lowercase": 2,
+      "punctuation:no_comma": 1,
+      "detectable_format:multiple_sections": 1,
+      "detectable_content:postscript": 1,
+      "startend:quotation": 1,
+      "length_constraints:number_sentences": 1,
+      "length_constraints:number_paragraphs": 1,
+      "keywords:existence": 1
+    },
+    "q0_failed_instructions_on_gained": {
+      "length_constraints:number_words": 1,
+      "change_case:capital_word_frequency": 1,
+      "length_constraints:number_paragraphs": 1
+    },
+    "instructions_n": 163,
+    "inst_pass_q0": 133,
+    "inst_pass_q1": 125,
+    "prompt_loose_q0": 79,
+    "prompt_loose_q1": 72,
+    "mean_words_q0": 231,
+    "mean_words_q1": 236
+  },
+  "gsm8k": {
+    "n": 100,
+    "q0": 57,
+    "q1": 65,
+    "both_pass": 50,
+    "lost": 7,
+    "gained": 15,
+    "mcnemar_p": 0.134,
+    "lost_ids": [
+      2,
+      9,
+      34,
+      38,
+      46,
+      60,
+      80
+    ],
+    "gained_ids": [
+      4,
+      5,
+      16,
+      17,
+      31,
+      37,
+      45,
+      54,
+      61,
+      63,
+      67,
+      76,
+      82,
+      84,
+      89
+    ]
+  }
+}

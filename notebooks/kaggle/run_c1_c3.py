@@ -4,6 +4,13 @@ Pushed with `kaggle kernels push -p notebooks/kaggle --accelerator NvidiaTeslaT4
 private datasets: the repo code with data/generated (turboserve-8g-code) and the local Q1
 checkpoint (qwen3-4b-w4a16-g128). Installs the same pinned stack as the local WSL venv into its own
 venv, then runs bench/sessions/kaggle.sh. Results land in /kaggle/working/{bench,eval}_results.
+
+The two datasets were deleted after the 2026-12-09 run. To re-run, recreate them (private), then push:
+  1. turboserve-8g-code: a zip of `git ls-files` (minus bench/results, eval/results, docs) plus
+     data/generated/, with dataset-metadata.json {"id": "<user>/turboserve-8g-code", ...}.
+  2. qwen3-4b-w4a16-g128: the files of the local Q1 checkpoint (`make quantize` output).
+  `kaggle datasets create -p <dir>` for each (use Windows paths from PowerShell on Windows), then
+  `kaggle kernels output <user>/turboserve-8g-c1-c3 -p <dir>` after the run.
 """
 
 import os

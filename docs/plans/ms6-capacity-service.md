@@ -20,7 +20,7 @@
 **Goal**: Run L1 capacity sweeps to find the headline "max sustainable rate at SLO" number, build the `/extract` FastAPI service with a simple UI, set up the Prometheus + Grafana observability stack via docker-compose, and implement the `make perf-check` regression gate (G1).
 
 **Acceptance checks** (from Section 11.1):
-- [ ] `make up` starts the full stack (vLLM + app + Prometheus + Grafana)
+- [x] `make up` starts the full stack (app + Prometheus + Grafana; vLLM runs natively in WSL), verified 2026-12-09
 - [x] `/extract` passes an end-to-end test on 20 dev documents
 - [x] `make perf-check` passes against the stored baseline
 - [x] The max sustainable rate at SLO is confirmed by a longer run
@@ -289,7 +289,7 @@ python scripts/perf_check.py \
 - **Test**: Request without API key → 401; oversized request → 413
 
 ### Step 11: Final verification and commit (~30 min)
-- [ ] `make up` starts the full stack
+- [x] `make up` starts the full stack
 - [x] `/extract` passes E2E test on 20 dev docs
 - [x] `make perf-check` passes
 - [ ] L1 results confirm max sustainable rate
@@ -357,7 +357,7 @@ make perf-check
 
 | Check | Status | Evidence |
 |---|---|---|
-| `make up` full stack | ⚠️ not verified: Docker Desktop off, WSL integration disabled. vLLM + app ran natively instead | `scripts/demo.sh` |
+| `make up` full stack | ✅ 2026-12-09: 3 containers up; both Prometheus targets `up`; Grafana dashboard + datasource provisioned (API); 15/15 dashboard queries return data; 80/80 `/extract` through the container | [docs/demo/prometheus_panels.png](../demo/prometheus_panels.png), `analysis/prom_snapshot.py` |
 | `/extract` on 20 dev docs | ✅ 20/20 HTTP 200, 100% valid on first try, p95 7.0 s, F1 0.822 | `eval/results/extract_service/summary.json` |
 | `make perf-check` vs baseline | ✅ PASS 7/7; negative test (`--enforce-eager`) FAILs 3 checks, exit 1 | [G1](../experiments/G1.md) |
 | Max rate confirmed by a longer run | ✅ with a twist: 0.42 req/s passes 8/8 two-minute reps; the 10-minute run at 0.36 req/s fails (bursts). Constant 0.35 req/s holds 100% | [L1](../experiments/L1.md) |

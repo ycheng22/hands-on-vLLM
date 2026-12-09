@@ -1,6 +1,6 @@
 # Fitting a 4B model into 8 GB
 
-*One 8 GB GPU, Real Traffic — part 3 of 5 · draft*
+*One 8 GB GPU, Real Traffic — part 3 of 5*
 
 **A 4B model at 4 bits beats a 1.7B model at 16 bits, in less memory. You pay in KV cache, not accuracy.**
 
@@ -13,11 +13,11 @@ The tuned 1.7B model extracts travel documents at micro-F1 0.678. Qwen3-4B shoul
 | Extraction micro-F1 (test, n=150) | 0.678 | **0.844** | 0.855 |
 | Recovery vs FP16 4B | — | **98.7%** | 100% |
 | Weights on GPU | 3.22 GiB | **2.50 GiB** | 2.49 GiB + 5 GB on CPU |
-| KV pool (util 0.85) | 26,912 tok | 20,304 tok | 28,336 tok |
+| KV pool (util 0.85) | 26,912 tok | 20,304 tok ¹ | 28,336 tok |
 | Single-stream tok/s | 91.7 | 78.9 | — |
 | Chat SLO holds up to | 8 streams | 4 streams | — |
 
-*Sources: `eval/results/{B2,Q1,Q0}`, `B2-*`, `Q1-*` runs.*
+*Sources: `eval/results/{B2,Q1,Q0}`, `B2-*`, `Q1-*` runs. ¹ The same config started with 24,656 tokens in the Part 4 runs and 12,992 in the demo: vLLM's CUDA-graph memory estimate varies by start, so read the startup log every time.*
 
 ## Step 1 · A reference you can trust
 
@@ -41,7 +41,7 @@ Decode is memory-bound: each step reads every weight once. Marlin reads 4-bit we
 
 ## The real cost: KV cache
 
-Qwen3-4B has 36 layers instead of 28, so each token's KV takes **144 KiB instead of 112**. Weights shrank, but the pool holds 20k tokens instead of 27k. The chat SLO now breaks at 8 streams instead of 16.
+Qwen3-4B has 36 layers instead of 28, so each token's KV takes **144 KiB instead of 112**. Weights shrank, but the pool holds 20–25k tokens instead of 27k. The chat SLO now breaks at 8 streams instead of 16.
 
 ## The honest part: general skills
 
@@ -52,7 +52,7 @@ On the first 100 prompts of each benchmark (A2, lm-eval):
 | GSM8K strict | 0.57 | 0.65 |
 | IFEval prompt-strict | 0.73 | 0.67 (91.8%) |
 
-IFEval misses my 95% recovery gate. With n=100, one standard error is ~4.6 points. The fair reading: no clear math loss, possibly a small instruction-following loss. On the task I actually serve, recovery is 98.7%.
+IFEval misses my 95% recovery gate, so I compared the two models prompt by prompt. 12 of the 100 prompts flipped: Q1 lost 9 and gained 3. Of the 9, three were cut off at the 768-token generation cap before writing the closing quote or the "P.S.". Four were one-token slips: a single comma in 575 words, a capital "I", "Allah" capitalized in an all-lowercase post, "forest" for "forests". Two used a different format convention ("PARAGRAPH ONE" for "PARAGRAPH 1"). None misread an instruction. GSM8K flipped the same amount in the *other* direction (7 lost, 15 gained), and neither direction is statistically significant (McNemar p ≈ 0.15). So 4-bit noise tips near-misses both ways; 100 prompts can't tell a 0-point loss from a 10-point one. On the task I actually serve, recovery is 98.7%.
 
 ## Takeaways
 
@@ -61,3 +61,6 @@ IFEval misses my 95% recovery gate. With n=100, one standard error is ~4.6 point
 3. Measure recovery on your task *and* on general benchmarks. They can disagree.
 
 **Next:** we have the best model that fits. How much real traffic can it take before the SLO breaks? → *Part 4: From benchmark to service.*
+
+---
+*Series:* [1 · Why vLLM?](post-1-why-vllm.md) · [2 · Tuning the engine](post-2-tuning.md) · **3 · 4B in 8 GB** · [4 · From benchmark to service](post-4-service.md) · [5 · Scaling out](post-5-scaling-out.md) · [code and data](../../README.md)

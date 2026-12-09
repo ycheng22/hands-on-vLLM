@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Demo recording: `docs/demo/` (GIF, asciinema cast, UI screenshots), `scripts/record_demo.py`.
 - Post 5 draft; report §5 and lessons; README key result and hardware row.
 
+### Verified
+- `make up` (Docker): app, Prometheus and Grafana; 15/15 dashboard queries return data; 80/80 `/extract` through the container (`docs/demo/prometheus_panels.png`, `analysis/prom_snapshot.py`).
+- IFEval gap analysed prompt by prompt (`analysis/ifeval_paired.py`, Q1 note).
+
 ### Fixed
 - `app/ui.html`: output wraps; chat replies shown as text, not a JSON string.
 - Post 5 cited 20,304 KV tokens for L1; L1 runs had 24,656 (20,304 was the MS5 Q1 start).

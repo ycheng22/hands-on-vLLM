@@ -104,7 +104,9 @@ flowchart LR
     CI --> B{"vs bench/baselines/g1.json"}
 ```
 
-Capacity is a burst budget, not an average: the misses in the 10-minute run cluster in a 79-request, 2-minute burst. The Prometheus and Grafana configs ship in `observability/`; the compose stack was not started here (Docker Desktop off), so the dashboard is unverified.
+Capacity is a burst budget, not an average: the misses in the 10-minute run cluster in a 79-request, 2-minute burst. The Prometheus and Grafana configs ship in `observability/`. `make up` verified 2026-12-09: app container (reaching vLLM at host.docker.internal:8000), Prometheus scraping both targets, Grafana with the dashboard and datasource provisioned. All 15 dashboard queries return data; 80 `/extract` requests through the container, 80/80 OK ([prometheus_panels.png](demo/prometheus_panels.png)).
+
+![Dashboard queries rendered from Prometheus](demo/prometheus_panels.png)
 
 Notes: [L1](experiments/L1.md) · [G1](experiments/G1.md) · demo: [scripts/demo.sh](../scripts/demo.sh), [demo_script.md](demo_script.md).
 
@@ -144,6 +146,6 @@ Notes: [C1](experiments/C1.md) · [C3](experiments/C3.md).
 - WSL2 with a Windows desktop on the same card: ~1 GiB less VRAM than a headless Linux box.
 - GuideLLM 0.8.1's Poisson offered 1.4–1.7× the nominal rate; rates are measured arrivals. Mostly one rep per sweep point; 3 extra reps only around the knee.
 - Q0 ran locally with CPU offload. Its latency is not a fair FP16 baseline; its accuracy is, and the T4 cross-check agrees (0.854 vs 0.855).
-- IFEval recovery is 91.8% on the first 100 prompts (±4.6 s.e.), below the 95% gate. GSM8K went up.
+- IFEval recovery is 91.8% on the first 100 prompts, below the 95% gate. Paired, it is 9 prompts lost vs 3 gained (McNemar p = 0.15; GSM8K flipped the other way, 7 vs 15). The lost prompts are 3 cut off at the 768-token cap, 4 one-token slips and 2 format conventions ([Q1](experiments/Q1.md#the-ifeval-gap-prompt-by-prompt)). Not a measured loss, not ruled out: the 95% CI on recovery is 83–101%.
 - C1/C3 sweeps are mostly single reps; C3 has one rep per level and no W2 run.
-- Not run: Q2 W8A8, E2.9 multi-LoRA, Grafana dashboard verification.
+- Not run: Q2 W8A8, E2.9 multi-LoRA. The Grafana UI itself was checked by API (dashboard + datasource health), not by screenshot.

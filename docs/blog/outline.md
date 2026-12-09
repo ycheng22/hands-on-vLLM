@@ -6,6 +6,8 @@
 Each post answers one question, shows one headline chart, and ends with the question the next post answers.
 Numbers come only from [experiment notes](../experiments/README.md). Until then they stay `TBD`.
 
+**Status (2026-12-09):** all five posts written, fact-checked against stored runs, ready to publish: [1](post-1-why-vllm.md) · [2](post-2-tuning.md) · [3](post-3-4b-in-8gb.md) · [4](post-4-service.md) · [5](post-5-scaling-out.md). Diagrams are Mermaid (render on GitHub and most blog platforms).
+
 ```mermaid
 flowchart LR
     P1["1 · Why vLLM?<br/>B1 B2 M1"] -->|"memory is the limit"| P2["2 · Tuning the engine<br/>E2.x"]

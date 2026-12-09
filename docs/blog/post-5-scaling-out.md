@@ -1,6 +1,6 @@
 # Scaling out: the bigger card served less
 
-*One 8 GB GPU, Real Traffic — part 5 of 5 · draft*
+*One 8 GB GPU, Real Traffic — part 5 of 5*
 
 Part 4 ended with a number: one RTX 2060 Super 8 GB serves the 4-bit Qwen3-4B at **0.42 req/s** within SLO, for chat and extraction. The obvious next step is more hardware. Kaggle gives two kinds for free: a Tesla T4 with 16 GB, and a pair of them. I ran the same harness, seeds and Poisson arrivals on both ([C1](../experiments/C1.md), [C3](../experiments/C3.md)).
 
@@ -74,3 +74,6 @@ Lessons that transfer to any GPU:
 Everything here is reproducible: the local sessions in [bench/sessions/](../../bench/sessions/), and the Kaggle run in [notebooks/kaggle/](../../notebooks/kaggle/).
 
 *Caveats:* C1 sweeps are mostly single reps outside 0.42–0.57 req/s; C3 has one rep per level and no extraction run. Kaggle reps repeated almost exactly (W2: 92.16% three times), unlike the desktop GPU.
+
+---
+*Series:* [1 · Why vLLM?](post-1-why-vllm.md) · [2 · Tuning the engine](post-2-tuning.md) · [3 · 4B in 8 GB](post-3-4b-in-8gb.md) · [4 · From benchmark to service](post-4-service.md) · **5 · Scaling out** · [code and data](../../README.md)

@@ -1,6 +1,6 @@
 # Why vLLM? Naive serving wastes your GPU
 
-*One 8 GB GPU, Real Traffic — part 1 of 5 · draft*
+*One 8 GB GPU, Real Traffic — part 1 of 5*
 
 Same $200-class card, same model: **15 tokens/s or 478 tokens/s.** The difference is the serving engine.
 
@@ -76,3 +76,6 @@ PagedAttention stores the KV cache in 16-token blocks, so a request takes only t
 3. On 8 GB, the KV pool is the budget. Every other setting is priced in KV tokens.
 
 **Next:** if KV memory is the budget, which engine settings move it, and what does each one cost? → *Part 2: Tuning the engine.*
+
+---
+*Series:* **1 · Why vLLM?** · [2 · Tuning the engine](post-2-tuning.md) · [3 · 4B in 8 GB](post-3-4b-in-8gb.md) · [4 · From benchmark to service](post-4-service.md) · [5 · Scaling out](post-5-scaling-out.md) · [code and data](../../README.md)

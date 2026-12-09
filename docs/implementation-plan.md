@@ -99,7 +99,7 @@ graph LR
 | MS3 Benchmark harness | ☑ | ☑ | ☑ | `B2-sync-r1-smoke`, `E2.5-json-conc4-r1-smoke`, `E2.8-offline-r1-smoke`; no test files (project rule) |
 | MS4 Baselines and serving experiments | ☑ | ☑ | ☑ | 10 experiments with notes; E2.9 (optional) skipped |
 | MS5 Quantization and accuracy | ☑ | ☑ | ☑ | Quantized and Q0 run locally (no Kaggle); A1 recovery 98.7% |
-| MS6 Capacity, service, and observability | ☑ | ☑ | ☑ | L1 0.42 req/s (2-min) / 0.35 smooth; G1 gate catches eager; `make up` unverified (Docker off) |
+| MS6 Capacity, service, and observability | ☑ | ☑ | ☑ | L1 0.42 req/s (2-min) / 0.35 smooth; G1 gate catches eager; `make up` verified 2026-12-09 |
 | MS7 Packaging | ☑ | ☑ | ☑ | README, headline chart, report, blog drafts 1–5, demo recording (docs/demo/), C1/C3 on Kaggle (2026-12-09); push left to the user |
 
 ## Agent Operating Rules

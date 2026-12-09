@@ -1,6 +1,6 @@
 # Tuning the engine: every setting is a trade-off
 
-*One 8 GB GPU, Real Traffic — part 2 of 5 · draft*
+*One 8 GB GPU, Real Traffic — part 2 of 5*
 
 Part 1 ended with a budget: about 23k KV tokens on an 8 GB card. This post tests the vLLM settings that matter on a small GPU. Every win turned out to cost something, usually KV tokens.
 
@@ -72,3 +72,6 @@ N-gram speculation drafts tokens by copying from the prompt, and the model verif
 3. Benchmark the setting on *your* outputs. Speculation's payoff depends on what the model writes.
 
 **Next:** the 1.7B model is tuned, but its extraction F1 is 0.68–0.75. A 4B model is smarter, but its 8 GB of FP16 weights don't fit. → *Part 3: Fitting a 4B model into 8 GB.*
+
+---
+*Series:* [1 · Why vLLM?](post-1-why-vllm.md) · **2 · Tuning the engine** · [3 · 4B in 8 GB](post-3-4b-in-8gb.md) · [4 · From benchmark to service](post-4-service.md) · [5 · Scaling out](post-5-scaling-out.md) · [code and data](../../README.md)
