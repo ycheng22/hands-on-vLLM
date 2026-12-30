@@ -131,6 +131,172 @@ docs/           report, experiment notes, blog outline, plans, compatibility log
 - [x] Demo recording ([docs/demo/](docs/demo/))
 - [x] C1/C3 on Kaggle T4 / 2× T4 ([notebooks/kaggle/](notebooks/kaggle/))
 
+## Cheatsheet: every term in one place
+
+Every term and technique from the lab, in the order you meet them. The number is the part of the [blog series](docs/blog/outline.md) where each one first matters.
+
+### The basics
+
+- **LLM (large language model):** a model that writes text by predicting what comes next. *(1)*
+- **Inference and serving:** running a trained model, and doing it for many users at once. *(1)*
+- **vLLM (V1 engine):** the open-source serving engine this lab is about. V1 is the current design of its core. *(1)*
+- **Token:** the small piece of text a model reads and writes. *(1)*
+- **Parameters (weights):** the numbers a model has learned. 1.7B means 1.7 billion of them. *(1)*
+- **Precision (FP16):** how many bits each number takes. FP16 is 16 bits, or 2 bytes. `--dtype half` asks for it. *(1)*
+- **BF16:** another 16-bit format. Our GPU generation doesn't support it in hardware, so we use FP16. *(1)*
+- **Prompt and chat template:** your text, and the wrapper that marks who said what. *(1)*
+- **System prompt:** the standing instructions that come before the user's text. *(2)*
+- **Thinking mode:** Qwen3 can reason in writing before it answers. We switched it off everywhere. *(1)*
+- **Temperature 0 (greedy decoding):** always pick the most likely token, so runs can be compared. *(1)*
+- **OpenAI-compatible API:** vLLM accepts the same requests as OpenAI's API, so existing clients work. *(1)*
+- **Streaming (server-sent events):** sending tokens to the user as they are written. *(1)*
+
+### How an answer is made
+
+- **Prefill:** the first phase, reading the whole prompt. *(1)*
+- **Decode:** the second phase, writing one token at a time. *(1)*
+- **Attention:** how the model looks back at earlier tokens. TRITON_ATTN is the attention code that vLLM picked for our card. *(1)*
+- **Logits:** the score the model gives every possible next token. *(2)*
+- **KV cache:** the model's saved notes (keys and values) on every token so far. *(1)*
+- **KV cache per token:** 2 x layers x KV heads x head size x bytes. 112 KiB for our 1.7B model, 144 KiB for the 4B. *(1)*
+- **KV block:** the unit vLLM stores notes in, 16 tokens in our version. *(1)*
+- **PagedAttention:** storing the KV cache in blocks, so a request takes only what it uses. *(1)*
+- **KV pool (KV capacity):** all the cache that is left after weights and working space, counted in tokens. *(1)*
+- **Memory-bound:** limited by how fast weights can be read, not by how fast the GPU can calculate. *(1)*
+
+### Measuring speed
+
+- **TTFT (time to first token):** the wait before anything appears. *(1)*
+- **ITL (inter-token latency):** the gap between tokens after that. *(1)*
+- **E2E (end-to-end latency):** the time for the whole answer. *(1)*
+- **Queue time:** how long a request waits before the engine starts on it. *(2)*
+- **Percentiles (p50, p95, p99):** p95 is the time that 95% of requests stayed under. p50 is the middle one. *(1)*
+- **Tail latency:** the slowest few requests, which an average hides. *(1)*
+- **Throughput:** tokens or requests finished per second, late ones included. *(1)*
+- **SLO (service level objective):** the time limits we promise to meet. *(1)*
+- **Goodput:** requests per second that met every limit. *(1)*
+- **SLO attainment:** the share of requests that met every limit. We need 95%. *(4)*
+- **Concurrency (streams):** how many requests are in progress at once. *(1)*
+- **Synchronous run:** one request at a time, the calmest test there is. *(1)*
+- **GPU utilization:** the share of time the GPU is doing anything. It read about 92% with one user, so it says little about spare room. *(1)*
+
+### The engine at work
+
+- **Naive server:** `generate()` behind a web address, one request at a time. *(1)*
+- **Batching:** serving several requests in one pass over the weights. *(1)*
+- **Continuous batching:** requests join and leave the batch at every step. *(1)*
+- **Scheduler:** the part of vLLM that decides what goes into the next step. *(2)*
+- **Engine step:** one pass of the model that gives each running request its next token. *(1)*
+- **Kernel:** a small program that runs on the GPU. *(2)*
+- **Fused kernels:** several small GPU programs merged into one. *(1)*
+- **`gpu-memory-utilization`:** the share of the card that vLLM may use. We ended up at 0.85. *(1)*
+- **`max-model-len`:** the longest conversation allowed, prompt and answer together. *(1)*
+- **Out of memory (OOM):** asking the GPU for more memory than it has. The program stops. *(1)*
+- **Startup log:** where vLLM prints the size of the KV pool. The same setup gave us between 13,000 and 25,000 tokens, so read it every time. *(1)*
+- **Peak activation memory:** the working space for one step, measured at startup. *(1)*
+- **Cold and warm start:** a first launch that has to compile code, and a later one that reuses it. *(1)*
+- **Warm-up:** a few throwaway requests before measuring. *(1)*
+
+### Settings and features
+
+- **`max-num-seqs`:** the cap on requests that run together. *(2)*
+- **Preemption (recompute):** throwing out a running request to free cache, then computing it again later. *(2)*
+- **Automatic prefix caching (APC):** reusing cached blocks for prompts that start the same way. *(2)*
+- **Block hash:** a fingerprint of a block and everything before it, used to find a match. *(2)*
+- **Cache hit rate:** the share of prompt tokens found in the cache. *(2)*
+- **Chunked prefill:** reading a long prompt in pieces, so other requests keep moving. *(2)*
+- **`max-num-batched-tokens`:** the token budget for one step. *(2)*
+- **CUDA graphs:** a recorded GPU step that can be replayed with one command. *(2)*
+- **Eager mode (`--enforce-eager`):** no recording and no compiling. Slower, but it leaves more cache. *(2)*
+- **torch.compile:** PyTorch's tool for turning model code into faster code. *(2)*
+- **Structured outputs (guided decoding):** blocking every token that would break a given format. *(2)*
+- **JSON schema:** the description of the fields and types an answer must have. *(2)*
+- **xgrammar:** the library that turns a schema into a list of allowed tokens at each step. *(2)*
+- **Valid JSON and schema-valid:** it can be parsed, and it also has the right fields and formats. *(2)*
+- **Speculative decoding:** guess a few tokens, then check them all in one step. *(2)*
+- **N-gram speculation (prompt lookup):** guess by copying what followed the same words in the prompt. *(2)*
+- **Draft model:** a small second model that does the guessing. N-gram speculation needs none. *(2)*
+- **Acceptance rate:** the share of guesses that were right. *(2)*
+- **Offline inference (`LLM` class):** giving vLLM a list of prompts in Python, with no server. *(2)*
+
+### Shrinking the model
+
+- **Quantization:** storing numbers with fewer bits. *(3)*
+- **Weight-only quantization:** shrinking the weights and leaving the calculations at 16 bits. *(3)*
+- **W4A16 (INT4):** weights in 4 bits, calculations in 16. *(3)*
+- **GPTQ:** rounds weights layer by layer, and passes each error on to the weights that are still to be rounded. *(3)*
+- **Calibration set:** sample prompts that show GPTQ which errors matter. Ours has 256. *(3)*
+- **UltraChat:** the public chat data that half of our sample prompts come from. *(3)*
+- **Group size:** how many weights share one scale, here 128. *(3)*
+- **Dampening:** a small number that keeps GPTQ's math stable. *(3)*
+- **`lm_head`:** the last layer, which picks the token. We left it at 16 bits. *(3)*
+- **LLM Compressor:** the tool that ran GPTQ for us. *(3)*
+- **Marlin:** the GPU code in vLLM that unpacks 4-bit weights as it calculates. *(3)*
+- **CPU offload (`--cpu-offload-gb`):** keeping some weights in PC memory and copying them over at every step. Slow, but it fits. *(3)*
+- **PCIe:** the connection between the GPU and the rest of the PC, and between our two T4s. *(3)*
+
+### Measuring quality
+
+- **Information extraction:** pulling set fields out of free text. *(2)*
+- **Synthetic data:** made-up documents from a generator, so the right answers are known. *(2)*
+- **Seed:** the starting number that makes random data come out the same every time. *(2)*
+- **Distractors and negatives:** misleading amounts in a document, and documents that hold no booking at all. *(2)*
+- **Data splits:** separate documents for calibration (256), development (50) and testing (150), with different layouts in each. *(3)*
+- **Ground truth (gold labels):** the correct answers that we score against. *(2)*
+- **Precision, recall and F1:** how many found details are right, how many right details were found, and one score for both. *(2)*
+- **Micro-F1:** F1 over all fields of all documents together. *(2)*
+- **Exact match:** the share of documents with no mistake at all. *(3)*
+- **Reference and recovery:** the original model's score, and the share of it that the small version keeps. *(3)*
+- **A1 and A2:** the lab's two quality tests, travel documents and general skills. *(3)*
+- **lm-eval:** a standard tool for testing models, used for A2. *(3)*
+- **GSM8K and IFEval:** school math problems, and a test of following instructions to the letter. *(3)*
+- **Paired comparison (McNemar test):** comparing two models question by question, to see whether a gap is more than luck. *(3)*
+- **Confidence interval:** the range the true value plausibly lies in. With 100 questions it is wide. *(3)*
+
+### Traffic and capacity
+
+- **GuideLLM:** the tool that sends traffic and times the answers. *(1)*
+- **Workload (W1 to W5):** the kind of request being sent: chat, extraction, a shared opening, long prompts, and a mix of long and short. *(1)*
+- **Fixed output length:** making every answer equally long, so that speeds compare fairly. *(1)*
+- **Arrival rate:** how many requests come in each second. *(4)*
+- **Constant and Poisson arrivals:** evenly spaced, and at random moments as real users come. *(4)*
+- **Offered and measured rate:** what you asked the tool to send, and what it really sent. *(4)*
+- **Burst:** many requests in a short time. *(4)*
+- **Knee:** the rate after which on-time answers fall away. *(4)*
+- **Capacity envelope:** what a setup can take at different rates, traffic patterns and durations. *(4)*
+- **Repetition:** running the same test again. Use new prompts, or you measure the cache. *(4)*
+
+### Running it as a service
+
+- **FastAPI and Pydantic:** the web framework, and the library that checks the JSON. *(4)*
+- **Endpoint:** one address of a service. Ours is `/extract`. *(4)*
+- **Retry:** asking the model once more when an answer fails the check. *(4)*
+- **Prometheus and Grafana:** one collects measurements, the other draws them. *(4)*
+- **Counter, gauge and histogram:** a number that only grows, one that goes up and down, and a spread of values. *(4)*
+- **Running and waiting requests:** two gauges to watch. A growing waiting line means trouble. *(4)*
+- **Docker Compose:** starts the service and its dashboards together. *(4)*
+- **Regression gate:** a check that blocks a change when speed or quality drops. *(4)*
+- **Baseline:** the saved numbers that a new run is compared with. *(4)*
+- **Negative test:** breaking something on purpose, to see whether the gate notices. *(4)*
+- **Run ID and manifest:** a name for each run, and a record of its versions and settings. *(1)*
+
+### More hardware
+
+- **VRAM:** the GPU's own memory. *(1)*
+- **Turing (compute capability 7.5):** NVIDIA's GPU generation from 2018. Both our card and the T4 belong to it. *(1)*
+- **WSL2:** Linux running inside Windows, which is how our card ran vLLM. *(1)*
+- **Memory bandwidth:** how many gigabytes the GPU can read each second. On paper, 448 for our card and 320 for a T4. *(5)*
+- **Tensor parallelism (`--tensor-parallel-size`):** splitting every layer across GPUs. TP=2 means two GPUs. *(5)*
+- **All-reduce:** the step in which GPUs add up their partial results. *(5)*
+- **NCCL and NVLink:** NVIDIA's library for that step, and a fast cable for it. Our T4 pair had no NVLink. *(5)*
+- **Kaggle:** a site that lends out GPUs for free, where we ran the T4 tests. *(5)*
+
+### Planned, but not run yet
+
+- **AWQ:** another way to round to 4 bits. We used a ready-made AWQ model only to check that the setup worked. *(3)*
+- **W8A8 and SmoothQuant:** 8 bits for both weights and calculations, and a method that prepares a model for it. *(3)*
+- **Multi-LoRA:** serving several small add-ons on top of one shared model. *(2)*
+
 ## Acknowledgments
 
 [vLLM](https://github.com/vllm-project/vllm) · [GuideLLM](https://github.com/vllm-project/guidellm) · [LLM Compressor](https://github.com/vllm-project/llm-compressor) · [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) · [Qwen3](https://huggingface.co/Qwen) models.
